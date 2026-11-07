@@ -73,7 +73,10 @@ themes/MacOSDark.lua
 
 ## BetterBags Next themes
 themes/next/Shared.lua
+themes/next/Herald.lua
+themes/next/HeraldHooks.lua
 themes/next/NightElf.lua
+themes/next/Human.lua
 
 #@debug@
 ## Version: DEV

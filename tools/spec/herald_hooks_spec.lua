@@ -1,0 +1,821 @@
+-- herald_hooks_spec.lua -- HeraldHooks (themes/next/HeraldHooks.lua): this addon's Races - Human theme opening a Next panel
+-- under a herald's banner and closing it behind a gate (ns.Herald, Panel.Herald), on BetterBags' real backpack and bank
+-- panels, though this addon adds no code to BetterBags: it wraps the panel prototype's moveIn and Hide (NextPanel.proto)
+-- and takes over the tween BetterBags plays for each. Every other theme opens and closes exactly as before. Run from a
+-- BetterBags checkout with this addon's folder in BETTERBAGS_THEMES (tools/spec/README.md). The panels' harness (the
+-- stubs and settings a real panel needs) is BetterBags' own, from its spec/next/theme_panel_spec.lua.
+local THEMES = os.getenv("BETTERBAGS_THEMES") or "../BetterBags-Themes"
+if THEMES:sub(-1) ~= "/" then
+  THEMES = THEMES .. "/"
+end
+-- the real backpack and bank panels.
+local addon = LibStub("AceAddon-3.0"):GetAddon("BetterBags")
+
+LoadBetterBagsModule("core/context.lua")
+
+local createdStubs = {}
+local function trackStub(name)
+  local mod, created = StubBetterBagsModule(name)
+  if created then table.insert(createdStubs, name) end
+  return mod
+end
+
+local const = trackStub("Constants")
+const.BAG_KIND = const.BAG_KIND or { BACKPACK = 0, BANK = 1 }
+local BACKPACK, BANK = const.BAG_KIND.BACKPACK, const.BAG_KIND.BANK
+
+local stubs = {
+  L = trackStub("Localization"),
+  itemFrame = trackStub("ItemFrame"),
+  items = trackStub("Items"),
+  database = trackStub("Database"),
+  groups = trackStub("Groups"),
+  events = trackStub("Events"),
+  searchBox = trackStub("SearchBox"),
+  sonata = trackStub("Sonata"),
+  money = trackStub("MoneyFrame"),
+  cursorPlacement = trackStub("CursorPlacement"),
+  backpackBehavior = trackStub("BackpackBehavior"),
+  bankBehavior = trackStub("BankBehavior"),
+  bankSlots = trackStub("BankSlots"),
+  menuButton = trackStub("BagMenuButton"),
+  sectionFrame = trackStub("SectionFrame"),
+  categories = trackStub("Categories"),
+  bagButton = trackStub("BagButton"),
+  bagSystem = trackStub("BagSystem"),
+}
+
+local replaced = {}
+local function override(tbl, key, value)
+  table.insert(replaced, { tbl, key, rawget(tbl, key) })
+  tbl[key] = value
+end
+local function restore()
+  for i = #replaced, 1, -1 do
+    replaced[i][1][replaced[i][2]] = replaced[i][3]
+  end
+  replaced = {}
+end
+
+LoadBetterBagsModule("render/render.lua")
+LoadBetterBagsModule("render/drawable.lua")
+LoadBetterBagsModule("render/scrollbox.lua")
+local modules = { { "NextStyle", "next/style.lua" }, { "NextTween", "next/tween.lua" },
+  { "NextFrameArt", "next/frameart.lua" }, { "NextFill", "next/fill.lua" }, { "NextControls", "next/controls/base.lua" }, { "NextScrollBar", "next/controls/scrollbar.lua" },
+  { "NextSparkles", "next/sparkles.lua" }, { "NextLift", "next/lift.lua" }, { "NextTabs", "next/tabs.lua" }, { "NextContent", "next/content.lua" },
+  { "NextDockCard", "next/dockcard.lua" }, { "NextDock", "next/dock.lua" }, { "NextDrag", "next/drag.lua" }, { "NextChain", "next/chain.lua" },
+  { "NextOrnaments", "next/ornaments.lua" }, { "NextMenuButton", "next/menubutton.lua" }, { "NextGlitch", "next/glitch.lua" }, { "NextRain", "next/rain.lua" }, { "NextShatter", "next/shatter.lua" }, { "NextSnow", "next/snow.lua" }, { "NextThreads", "next/threads.lua" }, { "NextSmoke", "next/smoke.lua" }, { "NextBats", "next/bats.lua" }, { "NextBeam", "next/beam.lua" }, { "NextStopMotion", "next/stopmotion.lua" }, { "NextPaper", "next/paper.lua" }, { "NextPanel", "next/panel.lua" },
+  { "Currencies", "data/currencies.lua" }, { "NextCurrencyEntry", "next/currencyentry.lua" },
+  { "NextCurrencyDrag", "next/currencydrag.lua" },
+  { "NextCurrencyTracker", "next/currencytracker.lua" }, { "NextCurrencyStrip", "next/currencystrip.lua" }, { "NextBag", "next/bag.lua" }, { "NextBank", "next/bank.lua" } }
+for _, m in ipairs(modules) do
+  ResetModuleStub(m[1], m[2])
+  LoadBetterBagsModule(m[2])
+end
+
+local nextBag = addon:GetModule("NextBag")
+local nextBank = addon:GetModule("NextBank")
+local nextDrag = addon:GetModule("NextDrag")
+local chain = addon:GetModule("NextChain")
+local tween = addon:GetModule("NextTween")
+local render = addon:GetModule("Render")
+local motion = addon:GetModule("Motion")
+local context = addon:GetModule("Context")
+local sonataNext = addon:GetModule("SonataNext")
+
+local SECTION_GRID = 2
+
+-- This addon's engine and hooks, loaded as its TOC loads them, once BetterBags' panels are.
+local ns = {}
+for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/HeraldHooks.lua" }) do
+  assert(loadfile(THEMES .. file))("BetterBags-Themes", ns)
+end
+local herald, hooks = ns.Herald, ns.HeraldHooks
+local nextPanel = addon:GetModule("NextPanel")
+
+describe("HeraldHooks on BetterBags Next's panels", function()
+  local db, sent, buttons, slots, placed
+
+  local function ctx() return context:New("spec") end
+
+  local function finishTweens()
+    for _ = 1, 400 do
+      local update = tween.driver and tween.driver:GetScript("OnUpdate")
+      if update == nil then return end
+      update(tween.driver, 0.05)
+    end
+  end
+
+  local function fakeButton(slotkey)
+    local b = { slotkey = slotkey, frame = CreateFrame("Frame") }
+    b.frame:SetSize(37, 37)
+    function b:SetItemFromData(_, data) self.data = data end
+    function b:SetFreeSlots(_, data) self.data = data end
+    function b:SetSize(_, w, h) self.frame:SetSize(w, h) end
+    function b:GetItemData() return self.data end
+    function b:UpdateSearch() end
+    function b:UpdateCooldown() return "unchanged" end
+    function b:Release() end
+    return b
+  end
+
+  local function item(slotkey, category)
+    return { slotkey = slotkey, itemInfo = { category = category } }
+  end
+
+  before_each(function()
+    UseNextCurrencies(stubs.database, override)
+    render:Init()
+    tween:Init()
+    motion:Init()
+    nextDrag:Init()
+    chain:Init()
+    sent, buttons, placed = {}, {}, {}
+    db = { size = "full", theme = "Default", animation = {}, places = {}, smallChain = "apart", view = { [BACKPACK] = SECTION_GRID, [BANK] = SECTION_GRID },
+      active = { [BACKPACK] = 1, [BANK] = 10 } }
+    slots = {
+      [BACKPACK] = { sortedItems = {}, tabs = { [1] = { categories = { { name = "Herbs" } }, items = { item("0_1", "Herbs") } } } },
+      [BANK] = { sortedItems = {}, tabs = { [10] = { categories = { { name = "Ore" } }, items = { item("6_1", "Ore") } } } },
+    }
+    UIParent:_SetRect(0, 0, 1920, 1200)
+    override(addon, "isRetail", true)
+    override(addon, "isForever", false)
+    override(addon, "hasWarbank", true)
+    override(addon, "atBank", false)
+    override(const, "BANK_TAB", { BANK = -2, ACCOUNT_BANK_1 = 12 })
+    override(const, "BAG_VIEW", { SECTION_GRID = SECTION_GRID, SECTION_ALL_BAGS = 4 })
+    override(const, "ACCOUNT_BANK_BAGS", { [12] = 12 })
+    override(stubs.L, "G", function(_, key) return key end)
+    override(stubs.itemFrame, "GetButton", function(_, _, slotkey)
+      buttons[slotkey] = buttons[slotkey] or fakeButton(slotkey)
+      return buttons[slotkey]
+    end)
+    override(stubs.items, "GetAllSlotInfo", function() return slots end)
+    override(stubs.items, "ExpireRecentItems", function() return false end)
+    override(stubs.items, "ClearBankCache", function() end)
+    override(stubs.database, "GetNextTheme", function() return db.theme end)
+    override(stubs.database, "GetNextAnimation", function(_, name) return db.animation[name] ~= false end)
+    override(stubs.database, "GetNextIconScale", function() return 100 end)
+    override(stubs.database, "GetNextBagScale", function() return 100 end)
+    override(stubs.database, "GetNextFitNamesWhileOpen", function() return false end)
+    override(stubs.database, "SetNextTheme", function(_, key) db.theme = key end)
+    override(stubs.database, "GetNextSize", function() return db.size end)
+    override(stubs.database, "GetNextSectionColumns", function() return 1 end)
+    override(stubs.database, "GetNextSectionFill", function() return "across" end)
+    override(stubs.database, "GetNextSectionSpan", function() return false end)
+    override(stubs.database, "GetNextSectionCompact", function() return false end)
+    override(stubs.database, "GetNextSectionWideRows", function() return 2 end)
+    override(stubs.database, "SetNextSize", function(_, size) db.size = size end)
+    override(stubs.database, "GetNextSmallPlace", function(_, kind)
+      local p = db.places[kind]
+      if p then return p[1], p[2] end
+    end)
+    override(stubs.database, "SetNextSmallPlace", function(_, kind, x, y) db.places[kind] = { x, y } end)
+    -- Clamp Bags to Screen (window.md §3a): small panels kept on the screen.
+    override(stubs.database, "GetClampBagsToScreen", function() return true end)
+    override(stubs.database, "GetNextSmallSize", function() return nil end)
+    override(stubs.database, "SetNextSmallSize", function() end)
+    override(stubs.database, "GetNextSmallChain", function() return db.smallChain end)
+    override(stubs.database, "SetNextSmallChain", function(_, layout) db.smallChain = layout end)
+    override(stubs.database, "GetNextChain", function() return "apart" end)
+    -- No tab order saved (docs/next-batch-2.md §5).
+    override(stubs.database, "GetNextTabOrder", function() return {} end)
+    override(stubs.database, "GetGroupsEnabled", function() return false end)
+    override(stubs.database, "GetActiveGroup", function(_, kind) return db.active[kind] end)
+    override(stubs.database, "SetActiveGroup", function(_, kind, id) db.active[kind] = id end)
+    override(stubs.database, "GetInBagSearch", function() return true end)
+    override(stubs.database, "GetShowBankTabs", function() return false end)
+    override(stubs.database, "GetBagView", function(_, kind) return db.view[kind] end)
+    override(stubs.database, "SetBagView", function(_, kind, view) db.view[kind] = view end)
+    override(stubs.groups, "GetAllGroups", function() return {} end)
+    override(stubs.groups, "GetGroup", function(_, kind, id)
+      if kind == BANK and id == 10 then return { id = 10, name = "Bank", bankType = 1, isDefault = true } end
+    end)
+    override(stubs.groups, "GetDefaultBankGroup", function() return { id = 10, name = "Bank", bankType = 1, isDefault = true } end)
+    override(stubs.groups, "IsDefaultGroup", function() return true end)
+    override(stubs.events, "SendMessage", function(_, _, name, opts) table.insert(sent, { name, opts }) end)
+    override(stubs.events, "RegisterMessage", function() end)
+    override(stubs.events, "RegisterEvent", function() end)
+    override(stubs.events, "BucketEvent", function() end)
+    override(stubs.searchBox, "CreateBox", function(_, kind, parent)
+      local box = { kind = kind, frame = CreateFrame("Frame", nil, parent) }
+      box.textBox = CreateFrame("EditBox", nil, box.frame, "BagSearchBoxTemplate")
+      box.helpText = box.textBox.Instructions
+      return box
+    end)
+    override(stubs.sonata, "UnregisterElement", function() end)
+    override(stubs.money, "Create", function()
+      return { frame = CreateFrame("Frame"), Update = function() end }
+    end)
+    override(stubs.cursorPlacement, "PlaceCursorItem", function(_, kind) table.insert(placed, kind) return "placed" end)
+    override(stubs.backpackBehavior, "Create", function() return {} end)
+    override(stubs.bankBehavior, "SuppressBlizzardBankPanel", function() end)
+    override(stubs.bankBehavior, "proto", { UpdatePurchaseBankButton = function() end })
+    override(stubs.bankSlots, "GetBagSocketIndex", function() return nil end)
+    override(C_Bank, "FetchPurchasedBankTabData", function() return {} end)
+    override(C_Bank, "FetchNextPurchasableBankTabData", function() return nil end)
+    override(C_Bank, "CloseBankFrame", function() end)
+    override(addon, "SetBlizzardBankType", function() end)
+    override(addon, "TriggerItemContextChanged", function() end)
+    override(addon, "ForceHideBlizzardBags", function() end)
+    override(_G, "PlaySound", function() end)
+    override(_G, "InCombatLockdown", function() return false end)
+    _G._cursorHasItem = false
+    _G._cursorType = nil
+    sonataNext:Init()
+  end)
+
+  after_each(function()
+    UseNextTheme(nil)
+    restore()
+    _G._cursorHasItem = false
+    _G._cursorType = nil
+  end)
+
+  teardown(function()
+    hooks:UninstallFrom(nextPanel.proto)
+    herald:Init()
+    for i = #modules, 1, -1 do ResetModuleStub(modules[i][1]) end
+    for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
+    FreshNextThemes()
+  end)
+
+
+  -- apply registers t as the theme "Spec" and applies it, as the theme pane's preview does.
+  local function apply(t)
+    sonataNext.themes.Spec = nil
+    t.Name = "Spec"
+    sonataNext:RegisterTheme(t)
+    sonataNext:ApplyTheme(ctx(), "Spec", false)
+  end
+
+  local function backToDefault()
+    sonataNext:ApplyTheme(ctx(), "Default", false)
+  end
+
+  local function opened(create)
+    local panel = create(ctx())
+    panel:Show(ctx())
+    finishTweens()
+    return panel
+  end
+
+
+  local HERALD = {
+    Open = {
+      Reveal = { 0.55, 0.75 },
+      Banner = {
+        Texture = "Glow", Color = "White", Rows = 4, Lift = 30,
+        Inset = { Inner = 10, Outer = 20 },
+        Roll = { Texture = "Glow", Height = 20, Shrink = 0.5 },
+        Rod = { Texture = "Glow", Color = "Gold", Height = 10, Overhang = 8 },
+        Ripple = { Amplitude = 6, Waves = 1.5, Speed = 2, Decay = 3, Shade = 0.2 },
+        Sway = { Amount = 2, Rate = 1.5 },
+        Unfurl = { 0, 0.5 },
+        Away = { 0.6, 0.9 },
+      },
+      Flare = {
+        At = 0.45, Center = { 0.5, 0.4 },
+        Core = { Texture = "Glow", Color = "Gold", Size = 90, Time = 0.5 },
+        Ring = { Texture = "Glow", Color = "Gold", From = 20, To = 260, Time = 0.35 },
+        Rays = { Texture = "Glow", Color = "Gold", Count = 6, Length = 220, Width = 26, Spin = 20, Time = 0.6 },
+        Motes = { Texture = "Glow", Color = "Gold", Count = 8, Speed = { 40, 160 }, Life = { 0.4, 0.9 } },
+      },
+    },
+    Close = {
+      Hide = 0.28,
+      Fade = { 0.6, 0.95 },
+      Drawbridge = { Texture = "Glow", Raise = { 0, 0.28 }, Lean = 0.35, Lit = 0.6 },
+      Portcullis = { Texture = "Glow", Drop = { 0.28, 0.48 }, Bounce = 0.12, Overshoot = 6 },
+      Slam = { Shake = 2, Decay = 0.15,
+        Dust = { Texture = "Glow", Count = 6, Size = { 18, 40 }, Drift = { 10, 40 }, Life = { 0.3, 0.6 } },
+        Glint = { Texture = "Glow", Color = "Gold", Size = 64, Time = 0.2 } },
+    },
+  }
+
+  local function copy(t)
+    local out = {}
+    for k, v in pairs(t) do
+      out[k] = type(v) == "table" and copy(v) or v
+    end
+    return out
+  end
+
+  describe("a herald's banner and a castle's gate (Panel.Herald)", function()
+    local savedRandom, begun
+
+    local function heralding(without)
+      apply({ Panel = { Herald = not without and copy(HERALD) or nil } })
+    end
+
+    local function step(dt)
+      tween.driver:GetScript("OnUpdate")(tween.driver, dt)
+    end
+
+    local function lingering()
+      local n = 0
+      for _ in pairs(herald.living) do n = n + 1 end
+      return n
+    end
+
+    local function clear()
+      local d = herald:Layer().driver
+      for _ = 1, 60 do
+        local u = d:GetScript("OnUpdate")
+        if u == nil then return end
+        u(d, 0.05)
+      end
+    end
+
+    before_each(function()
+      savedRandom = herald.Random
+      local seed = 3
+      herald.Random = function()
+        seed = (seed * 16807) % 2147483647
+        return seed / 2147483647
+      end
+      herald:Init()
+      hooks.broken = false
+      begun = {}
+      local begin = herald.Begin
+      override(herald, "Begin", function(self, panel, phase)
+        local run = begin(self, panel, phase)
+        table.insert(begun, { run = run, phase = phase, panel = panel })
+        return run
+      end)
+      heralding()
+    end)
+
+    after_each(function()
+      herald.Random = savedRandom
+      herald:Init()
+      hooks.broken = false
+      backToDefault()
+    end)
+
+    it("is installed on the panels' prototype, every kind's panel going through it", function()
+      assert.is_true(hooks.installed)
+      local saved = nextPanel.proto._betterBagsThemesHerald
+      assert.is_not_nil(saved, "its originals kept on the prototype")
+      assert.are_not.equal(saved.moveIn, nextPanel.proto.moveIn)
+      assert.are_not.equal(saved.Hide, nextPanel.proto.Hide)
+    end)
+
+    it("unfurls the banner where the panel rests, the panel unseen under it, then shown by the lock", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.are.equal(0, bag.offset, "in place, not sliding in")
+      assert.are.equal(0, bag.frame:GetAlpha())
+      step(0.05)
+      assert.are.equal("Open", begun[1].phase)
+      local run = begun[1].run
+      local left, top, height, width = bag:BodyRect()
+      assert.are.same({ left, top, height, width }, { run.left, run.top, run.h, run.w }, "over its body")
+      step(0.25)
+      assert.are.equal(0, bag.frame:GetAlpha(), "unseen while it unfurls")
+      assert.is_true(run.rows[1].texture:IsShown(), "the banner coming down")
+      step(0.35)
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "showing under it: " .. alpha)
+      assert.is_nil(shownAt)
+      finishTweens()
+      assert.is_true(shownAt, "says it has shown")
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering(), "its banner going and its flare dying away on their own")
+      clear()
+      assert.are.equal(0, lingering())
+      assert.are.equal(0, #run.rows, "given back")
+    end)
+
+    it("says it has shown at the end of its Reveal, inside the second a bank waits", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      local t = 0
+      while not shownAt and t < 2 do
+        step(0.01)
+        t = t + 0.01
+      end
+      assert.is_true(shownAt)
+      assert.is_true(math.abs(t - herald:OpenTime()) < 0.02, "at " .. t)
+      assert.is_true(t < 0.95)
+    end)
+
+    it("gives its banner back when Escape hides it mid-open, at full strength", function()
+      local bag = nextBag:Create(ctx())
+      bag:Show(ctx())
+      step(0.2)
+      local run = begun[1].run
+      bag.frame:Hide()
+      bag.frame:GetScript("OnHide")(bag.frame)
+      assert.are.equal(0, #run.rows)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(0, lingering())
+    end)
+
+    it("shows plainly when its theme goes mid-open, and still says it has shown", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      step(0.2)
+      local run = begun[1].run
+      heralding(true)
+      step(0.05)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(0, #run.rows)
+      finishTweens()
+      assert.is_true(shownAt)
+    end)
+
+    it("raises the drawbridge over it where it stands, hides it when it stands, the gate falling on its own after", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      local base = bag.offset
+      bag:Hide(ctx())
+      assert.is_true(bag.closing)
+      assert.are.equal("Close", begun[#begun].phase)
+      local run = begun[#begun].run
+      step(0.14)
+      assert.are.equal(base, bag.offset, "where it stands")
+      assert.is_true(run.bridge:IsShown(), "the drawbridge rising")
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "fading under it: " .. alpha)
+      step(0.12)
+      assert.is_true(bag.frame:IsShown(), "not yet")
+      step(0.03)
+      assert.is_false(bag.frame:IsShown(), "gone once it stands")
+      assert.is_false(bag.closing)
+      assert.are.equal(1, bag.frame:GetAlpha(), "at full strength for its next open")
+      assert.are.equal(1, lingering(), "the portcullis falling on its own")
+      clear()
+      assert.are.equal(0, lingering())
+    end)
+
+    it("leaves the panel where a slide out would have, once hidden", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      bag:Hide(ctx())
+      local to = bag.target
+      finishTweens()
+      assert.are.equal(to, bag.offset)
+    end)
+
+    it("opens again from under the drawbridge when shown mid-close", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      bag:Hide(ctx())
+      step(0.1)
+      local closing = begun[#begun].run
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.is_nil(closing.bridge, "the drawbridge given back")
+      assert.is_true(bag.frame:IsShown())
+      finishTweens()
+      assert.is_true(shownAt)
+      assert.is_true(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal("Open", begun[#begun].phase)
+    end)
+
+    it("closes plainly when its theme goes mid-close", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      bag:Hide(ctx())
+      local run = begun[#begun].run
+      step(0.1)
+      heralding(true)
+      step(0.05)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.is_nil(run.bridge)
+      finishTweens()
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(0, lingering())
+    end)
+
+    it("mirrors on the bank, on the left of the screen, and closes it the same way", function()
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      step(0.05)
+      local run = begun[#begun].run
+      assert.are.equal("LEFT", bank.side)
+      assert.is_true(run.mirrored)
+      finishTweens()
+      assert.are.equal(1, bank.frame:GetAlpha())
+      bank:Hide(ctx())
+      assert.are.equal("Close", begun[#begun].phase)
+      finishTweens()
+      assert.is_false(bank.frame:IsShown())
+    end)
+
+    it("covers a small panel's own body", function()
+      db.size = "small"
+      heralding()
+      local bag = nextBag:Create(ctx())
+      bag:Show(ctx())
+      step(0.05)
+      local run = begun[#begun].run
+      local left, top, height, width, scale = bag:BodyRect()
+      assert.are.same({ left, top, height, width, scale }, { run.left, run.top, run.h, run.w, run.s })
+      step(0.3)
+      assert.are.equal(0, bag.frame:GetAlpha(), "unseen though a small panel fades by its place")
+      finishTweens()
+      assert.are.equal(1, bag.frame:GetAlpha())
+    end)
+
+    it("slides in and out as any theme's without one, never calling it", function()
+      heralding(true)
+      local bag = nextBag:Create(ctx())
+      bag:Show(ctx())
+      assert.are_not.equal(0, bag.offset, "sliding in")
+      finishTweens()
+      bag:Hide(ctx())
+      finishTweens()
+      assert.are.equal(0, #begun)
+      assert.is_false(bag.frame:IsShown())
+    end)
+
+    it("leaves a theme with BetterBags' own open and close to them", function()
+      local panel = { Herald = copy(HERALD), Beam = {
+        Sparkles = { Texture = "Glow", Colors = { "White" }, Density = 1, Size = { 8, 8 }, Twinkle = { 4, 4 } },
+        Open = { Reveal = { 0.2, 0.5 }, Sparkles = { 0, 0.1, 0.4, 0.8 } },
+        Close = { Fade = { 0.15, 0.4 }, Sparkles = { 0, 0.1, 0.4, 0.7 } } } }
+      local beam = addon:GetModule("NextBeam")
+      beam:Init()
+      local beamed = {}
+      local beginBeam = beam.Begin
+      override(beam, "Begin", function(self, p, phase)
+        table.insert(beamed, phase)
+        return beginBeam(self, p, phase)
+      end)
+      apply({ Panel = panel })
+      local bag = nextBag:Create(ctx())
+      bag:Show(ctx())
+      finishTweens()
+      bag:Hide(ctx())
+      finishTweens()
+      assert.are.equal(0, #begun)
+      assert.are.same({ "Open", "Close" }, beamed, "BetterBags' beam ran both ways")
+      beam:Init()
+    end)
+
+    it("falls back to the plain open and close if its own code fails, and stays out of the way after", function()
+      override(herald, "Begin", function() error("a BetterBags that changed under it") end)
+      local errors = 0
+      override(_G, "geterrorhandler", function() return function() errors = errors + 1 end end)
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      step(0.1)
+      assert.is_true(hooks.broken)
+      assert.are.equal(1, bag.frame:GetAlpha(), "shown plainly")
+      finishTweens()
+      assert.is_true(shownAt, "still says it has shown")
+      assert.are.equal(1, errors, "reported once")
+      local base = bag.offset
+      bag:Hide(ctx())
+      step(0.05)
+      assert.are_not.equal(base, bag.offset, "sliding out: the plain close, not held for a drawbridge")
+      finishTweens()
+      assert.is_false(bag.frame:IsShown(), "closes plainly")
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, errors, "never again")
+    end)
+
+    it("closes plainly if its own code fails as the panel closes", function()
+      local begin = herald.Begin
+      override(herald, "Begin", function(self, panel, phase)
+        if phase == "Close" then error("a BetterBags that changed under it") end
+        return begin(self, panel, phase)
+      end)
+      local errors = 0
+      override(_G, "geterrorhandler", function() return function() errors = errors + 1 end end)
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      local base = bag.offset
+      bag:Hide(ctx())
+      assert.is_true(hooks.broken)
+      step(0.05)
+      assert.are_not.equal(base, bag.offset, "sliding out")
+      finishTweens()
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, errors)
+    end)
+
+    it("still says it has shown if its own code fails as the open ends", function()
+      local begin = herald.Begin
+      override(herald, "Begin", function(self, panel, phase)
+        local run = begin(self, panel, phase)
+        run.Linger = function() error("a BetterBags that changed under it") end
+        return run
+      end)
+      local errors = 0
+      override(_G, "geterrorhandler", function() return function() errors = errors + 1 end end)
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      finishTweens()
+      assert.is_true(shownAt)
+      assert.is_true(hooks.broken)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, errors)
+      assert.are.equal(0, lingering())
+    end)
+
+    -- The bug review's findings (next-themes-human.md, "The bug review").
+    it("gives back the last close's gate when the panel opens again under it (finding 1)", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      bag:Hide(ctx())
+      finishTweens()
+      local gate = begun[#begun].run
+      assert.is_true(herald.living[gate], "the gate still falling")
+      bag:Show(ctx())
+      assert.is_true(gate.released, "given back as it opens")
+      assert.is_nil(herald.living[gate])
+      step(0.05)
+      assert.are.equal("Open", begun[#begun].phase)
+    end)
+
+    it("gives it back when the panel opens plainly under another theme, too", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      bag:Hide(ctx())
+      finishTweens()
+      local gate = begun[#begun].run
+      heralding(true)
+      bag:Show(ctx())
+      assert.is_true(gate.released)
+      finishTweens()
+      assert.are.equal(1, bag.frame:GetAlpha())
+    end)
+
+    it("gives back the open's lingering banner when the panel closes again", function()
+      local bag = nextBag:Create(ctx())
+      bag:Show(ctx())
+      finishTweens()
+      local banner = begun[1].run
+      assert.is_true(herald.living[banner])
+      bag:Hide(ctx())
+      assert.is_true(banner.released)
+      assert.are.equal("Close", begun[#begun].phase)
+    end)
+
+    it("turns itself off on an error in a lingering run, the driver stopping with none left (finding 2)", function()
+      local bad = copy(HERALD)
+      bad.Close.Slam.Shake = "2x"
+      apply({ Panel = { Herald = bad } })
+      local errors = 0
+      override(_G, "geterrorhandler", function() return function() errors = errors + 1 end end)
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      bag:Hide(ctx())
+      finishTweens()
+      local d = herald:Layer().driver
+      for _ = 1, 5 do
+        local u = d:GetScript("OnUpdate")
+        if u then assert.has_no.errors(function() u(d, 0.05) end) end
+      end
+      assert.are.equal(1, errors, "reported once")
+      assert.is_true(hooks.broken)
+      assert.are.equal(0, lingering())
+      assert.is_nil(d:GetScript("OnUpdate"))
+    end)
+
+    it("closes a half-shown panel from where it was, never full first (finding 3)", function()
+      local bag = nextBag:Create(ctx())
+      bag:Show(ctx())
+      step(0.6)
+      local before = bag.frame:GetAlpha()
+      assert.is_true(before > 0 and before < 1)
+      bag:Hide(ctx())
+      assert.is_true(math.abs(bag.frame:GetAlpha() - before) < 1e-6, "as it was: " .. bag.frame:GetAlpha())
+      step(0.05)
+      local x = 0.05 / 0.28
+      assert.is_true(math.abs(bag.frame:GetAlpha() - before * (1 - x * x)) < 1e-6, "fading from there")
+      finishTweens()
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+    end)
+
+    it("gives back what lingers and stops its driver when it turns itself off (finding 5)", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      assert.are.equal(1, lingering())
+      override(_G, "geterrorhandler", function() return function() end end)
+      hooks:Fail("spec")
+      assert.are.equal(0, lingering())
+      assert.is_nil(herald:Layer().driver:GetScript("OnUpdate"))
+      assert.are.equal(1, bag.frame:GetAlpha())
+    end)
+
+    it("opens under the banner and slides out under a theme with only an Open", function()
+      local only = copy(HERALD)
+      only.Close = nil
+      apply({ Panel = { Herald = only } })
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      assert.are.equal("Open", begun[1].phase)
+      clear()
+      local base = bag.offset
+      bag:Hide(ctx())
+      step(0.05)
+      assert.are_not.equal(base, bag.offset, "sliding out")
+      finishTweens()
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, #begun)
+    end)
+
+    it("slides in and closes behind the gate under a theme with only a Close", function()
+      local only = copy(HERALD)
+      only.Open = nil
+      apply({ Panel = { Herald = only } })
+      local bag = nextBag:Create(ctx())
+      bag:Show(ctx())
+      assert.are_not.equal(0, bag.offset, "sliding in")
+      finishTweens()
+      assert.are.equal(0, #begun)
+      bag:Hide(ctx())
+      assert.are.equal("Close", begun[1].phase)
+      finishTweens()
+      assert.is_false(bag.frame:IsShown())
+    end)
+
+    -- The vendor and guild bank are not built here (their modules need much more of the addon): what covers them is
+    -- that their Hide calls the prototype's by name, so the wrapper is what runs, and that they keep its moveIn. Read
+    -- from BetterBags' own files, so a BetterBags that changes it fails here.
+    it("reaches the bank, vendor and guild bank: their Hide calls the prototype's, and they keep its moveIn", function()
+      for _, file in ipairs({ "next/vendor.lua", "next/guildbank.lua", "next/bank.lua" }) do
+        local f = assert(io.open(file))
+        local text = f:read("*a")
+        f:close()
+        assert.is_truthy(text:find("nextPanel.proto.Hide(self, ctx)", 1, true), file)
+        assert.is_falsy(text:find("Proto:moveIn(", 1, true), file)
+      end
+    end)
+
+    it("wraps nothing on a BetterBags whose panels lack what it wraps", function()
+      local proto = { moveIn = function() end }
+      assert.is_false(hooks:InstallOn(proto, tween))
+      assert.is_nil(proto._betterBagsThemesHerald)
+      assert.is_false(hooks:InstallOn({ moveIn = function() end, Hide = function() end }, {}))
+    end)
+
+    it("installs once however many times it is loaded, and comes off cleanly", function()
+      local proto = { moveIn = function() return "in" end, Hide = function() return "out" end }
+      local moveIn, hide = proto.moveIn, proto.Hide
+      assert.is_true(hooks:InstallOn(proto, tween))
+      assert.is_true(hooks:InstallOn(proto, tween))
+      assert.are.equal(moveIn, proto._betterBagsThemesHerald.moveIn, "its originals, not its own wrappers")
+      hooks:UninstallFrom(proto)
+      assert.are.equal(moveIn, proto.moveIn)
+      assert.are.equal(hide, proto.Hide)
+      assert.is_nil(proto._betterBagsThemesHerald)
+      assert.is_nil(herald.OnError, "the engine no longer tells hooks that are off")
+      herald.OnError = function(err) hooks:Fail(err) end
+    end)
+
+    -- The second review (of the fixes alone).
+    it("hides a bag never seen plainly, with no gate over it (N1)", function()
+      local bag = nextBag:Create(ctx())
+      bag:Show(ctx())
+      bag:Hide(ctx())
+      assert.are.equal(0, #begun, "no banner begun yet, and no gate")
+      for _ = 1, 4 do
+        step(0.05)
+        assert.is_true(bag.frame:GetAlpha() < 0.01, "still unseen as it goes: " .. bag.frame:GetAlpha())
+      end
+      finishTweens()
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha(), "at full strength for its next open")
+      assert.are.equal(0, lingering())
+    end)
+
+    it("hides a bag closed in the banner's first moments, before it shows, plainly too", function()
+      local bag = nextBag:Create(ctx())
+      bag:Show(ctx())
+      step(0.3)
+      assert.are.equal(0, bag.frame:GetAlpha())
+      bag:Hide(ctx())
+      assert.are.equal("Open", begun[#begun].phase, "no gate")
+      finishTweens()
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+    end)
+
+    it("keeps a part-shown bag as it was when its theme goes mid-close (N2)", function()
+      local bag = nextBag:Create(ctx())
+      bag:Show(ctx())
+      step(0.6)
+      local start = bag.frame:GetAlpha()
+      assert.is_true(start > 0.01 and start < 1)
+      bag:Hide(ctx())
+      step(0.05)
+      heralding(true)
+      step(0.05)
+      assert.is_true(math.abs(bag.frame:GetAlpha() - start) < 1e-6, "as it was: " .. bag.frame:GetAlpha())
+      finishTweens()
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+    end)
+  end)
+end)

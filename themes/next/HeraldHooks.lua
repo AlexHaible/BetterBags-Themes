@@ -1,0 +1,426 @@
+local _, ns = ...
+
+-- HeraldHooks lets a Next theme of this addon open its panels under a herald's banner and close them behind a castle's
+-- gate (Panel.Herald, drawn by ns.Herald, Herald.lua; the Races - Human theme), though this addon adds no code to
+-- BetterBags. BetterBags' panels all inherit from one prototype (NextPanel.proto, next/panel.lua: `nextPanel.proto =
+-- panelProto`), and every open and close goes through two of its methods, which it wraps:
+--   moveIn(from, to, duration, ease, delay): every way a panel comes in (Show, Enter for a chained bag) ends here, and
+--     its plain slide is one tween of the panel's own (NextTween, keyed by the panel) whose end says it has shown and
+--     couples the chain. Under a herald it is asked to hold the panel where it rests for the open's panel part (OpenTime)
+--     instead of sliding, and that tween is taken over as it starts: its every frame draws the banner and sets the
+--     panel's alpha, its end lets the banner go on alone (Linger), its stop gives it back. BetterBags still says the panel
+--     has shown, at the tween's end, as it always does: inside the second a bank waits for it.
+--   Hide(ctx): its plain slide out is one tween of the panel's whose end hides it (and puts back its level, the chain,
+--     the bank's or vendor's end). Under a herald the tween is taken over as it starts: it holds the panel where it
+--     stands for the close's panel part (CloseTime) while the drawbridge rises over it, then it hides as BetterBags
+--     hides it, and the gate goes on alone. The bank's, vendor's and guild bank's Hide call the prototype's.
+-- A tween's options are read afresh every frame (NextTween:Step), so they can be changed once it has started. Anything
+-- that ends the panel's tween (a reopen mid-close, Escape or a design switch hiding it, a flight, a placement) stops it,
+-- and its stop gives the run back with the panel at full strength. Every other theme, and a theme whose open or close is
+-- one of BetterBags' own (a glitch, a shatter, smoke, bats, a beam, paper), goes straight through to BetterBags.
+-- If this addon's own code fails (a BetterBags whose internals changed), the panel opens and closes plainly, the error is
+-- reported once, and the hooks stay out of the way from then on.
+local hooks = {}
+ns.HeraldHooks = hooks
+
+-- Set once its own code has failed: from then on every panel opens and closes as BetterBags has it.
+hooks.broken = false
+
+-- BetterBags' own open and close engines (each its module and the method that says the theme in use has one): a theme
+-- with one of these and a herald leaves the phase to BetterBags (next/panel.lua's moveIn and Hide try them first).
+local ENGINES = {
+  Open = { "NextGlitch", "NextShatter", "NextSmoke", "NextBeam", "NextPaper" },
+  Close = { "NextGlitch", "NextShatter", "NextBats", "NextBeam", "NextPaper" },
+}
+
+local addon = LibStub('AceAddon-3.0'):GetAddon('BetterBags', true)
+
+-- Fail stops the hooks for good: reports the error once (the client's error handler, as any addon error is), and gives
+-- back every run and puts every panel it was drawing at full strength.
+---@param err any
+function hooks:Fail(err)
+  if self.broken then
+    return
+  end
+  self.broken = true
+  for panel, rest in pairs(self.active or {}) do
+    pcall(rest)
+    pcall(function() panel.frame:SetAlpha(1) end)
+  end
+  self.active = {}
+  -- What lingers on the layer too, and its driver stopped (ns.Herald:Init).
+  if ns.Herald ~= nil then
+    pcall(ns.Herald.Init, ns.Herald)
+  end
+  if type(geterrorhandler) == "function" then
+    pcall(geterrorhandler(), "BetterBags - Themes' herald animation stopped: " .. tostring(err))
+  end
+end
+
+-- guard runs fn as this addon's own code: nothing once the hooks have failed, and a failure stops them. Returns whether it
+-- ran, and fn's first result.
+---@param fn fun(): any
+---@return boolean ok
+---@return any result
+local function guard(fn)
+  if hooks.broken then
+    return false, nil
+  end
+  local ok, result = pcall(fn)
+  if not ok then
+    hooks:Fail(result)
+    return false, nil
+  end
+  return true, result
+end
+
+-- wants says the theme in use opens ("Open") or closes ("Close") its panels under a herald, and no engine of BetterBags'
+-- own does.
+---@param phase string
+---@return boolean
+local function wants(phase)
+  local herald = ns.Herald
+  if herald == nil then
+    return false
+  end
+  if phase == "Open" and not herald:Opens() or phase == "Close" and not herald:Closes() then
+    return false
+  end
+  local method = phase == "Open" and "Opens" or "Closes"
+  for _, name in ipairs(ENGINES[phase]) do
+    local engine = addon:GetModule(name, true)
+    if engine ~= nil and type(engine[method]) == "function" and engine[method](engine) then
+      return false
+    end
+  end
+  return true
+end
+
+-- started returns the tween BetterBags has just started for a panel (NextTween's state for it), or nil when it started
+-- none (another tween took the panel's place, or none at all).
+---@param tween table
+---@param panel table
+---@param before any The panel's tween before.
+---@return table?
+local function started(tween, panel, before)
+  local state = type(tween.tweens) == "table" and tween.tweens[panel] or nil
+  if state == nil or state == before or type(state.options) ~= "table" then
+    return nil
+  end
+  return state
+end
+
+-- open takes over the tween moveIn started to hold the panel where it rests: the banner over its body from the end of
+-- its delay, the panel's alpha from the run's, the run lingering at its end and given back if it stops.
+---@param panel table
+---@param state table
+---@param total number
+---@param delay number
+local function open(panel, state, total, delay)
+  local herald = ns.Herald
+  local options = state.options
+  local update, done, stop = options.onUpdate, options.onDone, options.onStop
+  local run
+  local active = true
+  local function rest()
+    active = false
+    hooks.active[panel] = nil
+    if run ~= nil then
+      run:Release()
+      run = nil
+    end
+  end
+  hooks.active[panel] = rest
+  panel.frame:SetAlpha(0)
+  -- Every frame, not as poses under a theme's stop motion: the run draws itself.
+  options.smooth = true
+  options.onUpdate = function(x)
+    update(x)
+    if not active then
+      return
+    end
+    guard(function()
+      if not herald:Opens() or not panel.frame:IsShown() then
+        -- Its theme went (or the panel did): shown plainly, it finishes as BetterBags has it.
+        rest()
+        panel.frame:SetAlpha(1)
+        return
+      end
+      local t = math.min(total, state.elapsed - delay)
+      if t < 0 then
+        return
+      end
+      -- Over where its body is once its delay is up (a chained bag waiting unseen is in place by then).
+      run = run or herald:Begin(panel, "Open")
+      panel.frame:SetAlpha(run:Unfold(t))
+    end)
+  end
+  options.onDone = function()
+    if active then
+      guard(function()
+        if run ~= nil then
+          run:Linger(total)
+          run = nil
+        end
+        rest()
+        panel.frame:SetAlpha(1)
+      end)
+    end
+    if done ~= nil then
+      done()
+    end
+  end
+  options.onStop = function()
+    if active then
+      guard(function()
+        rest()
+        panel.frame:SetAlpha(1)
+      end)
+    end
+    if stop ~= nil then
+      stop()
+    end
+  end
+end
+
+-- close takes over the tween Hide started to slide the panel out: it holds the panel where it stood for the close's
+-- panel part while the drawbridge rises over it, fading it under it; at its end the gate goes on alone, the panel is put
+-- where the slide would have left it, and BetterBags hides it.
+---@param panel table
+---@param state table
+---@param run table
+---@param total number
+---@param start number The panel's alpha as it began to close (a half-shown panel closes from there).
+local function close(panel, state, run, total, start)
+  local herald = ns.Herald
+  local options = state.options
+  local update, done, stop = options.onUpdate, options.onDone, options.onStop
+  local hold, to = options.from, options.to
+  local active = true
+  local function rest()
+    active = false
+    hooks.active[panel] = nil
+    if run ~= nil then
+      run:Release()
+      run = nil
+    end
+  end
+  hooks.active[panel] = rest
+  -- The open it cut short (if any) put the panel at full strength as it stopped: back where it was.
+  panel.frame:SetAlpha(start)
+  options.duration = total
+  options.ease = "linear"
+  options.smooth = true
+  options.onUpdate = function()
+    -- Where it stands, whatever happens to the drawbridge.
+    update(hold)
+    if not active then
+      return
+    end
+    guard(function()
+      if not herald:Closes() or not panel.frame:IsShown() then
+        -- Its theme went (or the panel did): as it was when it began to close, it closes plainly at the end.
+        rest()
+        panel.frame:SetAlpha(start)
+        return
+      end
+      panel.frame:SetAlpha(start * run:Raise(math.min(total, state.elapsed)))
+    end)
+  end
+  options.onDone = function()
+    if active then
+      guard(function()
+        if run ~= nil then
+          run:Linger(total)
+          run = nil
+        end
+        rest()
+      end)
+    end
+    update(to)
+    if done ~= nil then
+      done()
+    end
+    -- Hidden by now: at full strength for whatever opens it next.
+    panel.frame:SetAlpha(1)
+  end
+  options.onStop = function()
+    if active then
+      guard(function()
+        rest()
+        panel.frame:SetAlpha(1)
+      end)
+    end
+    if stop ~= nil then
+      stop()
+    end
+  end
+end
+
+-- UNSEEN is the alpha under which a panel counts as never seen: it goes without a gate over it.
+local UNSEEN = 0.01
+
+-- unseen takes over the plain slide out of a panel never seen (shown and hidden at once, closed under the banner before
+-- it showed, a chained bag in its delay): it stays unseen as it goes (a small panel's place sets its alpha every frame,
+-- next/panel.lua's setOffset), and is at full strength again once hidden or stopped. BetterBags' own calls only, so it
+-- runs even once the hooks are off: a panel is never left unseen.
+---@param panel table
+---@param state table
+---@param start number
+local function unseen(panel, state, start)
+  local options = state.options
+  local update, done, stop = options.onUpdate, options.onDone, options.onStop
+  panel.frame:SetAlpha(start)
+  options.onUpdate = function(x)
+    update(x)
+    panel.frame:SetAlpha(start)
+  end
+  options.onDone = function()
+    if done ~= nil then
+      done()
+    end
+    panel.frame:SetAlpha(1)
+  end
+  options.onStop = function()
+    panel.frame:SetAlpha(1)
+    if stop ~= nil then
+      stop()
+    end
+  end
+end
+
+-- InstallOn wraps a panel prototype's moveIn and Hide, keeping the originals on it (_betterBagsThemesHerald), once:
+-- loaded again, it wraps the originals afresh. A prototype or tween module lacking what it needs is left alone. Returns
+-- whether it is installed.
+---@param proto table NextPanel.proto.
+---@param tween table NextTween.
+---@return boolean
+function hooks:InstallOn(proto, tween)
+  if type(proto) ~= "table" or type(tween) ~= "table" or type(tween.tweens) ~= "table" then
+    return false
+  end
+  local saved = proto._betterBagsThemesHerald
+  local moveIn = saved and saved.moveIn or proto.moveIn
+  local hide = saved and saved.Hide or proto.Hide
+  if type(moveIn) ~= "function" or type(hide) ~= "function" then
+    return false
+  end
+  self.active = self.active or {}
+  local onError = function(err)
+    hooks:Fail(err)
+  end
+  proto._betterBagsThemesHerald = { moveIn = moveIn, Hide = hide, onError = onError }
+  -- A lingering run whose draw fails (on the layer's driver, out of any hook's guard) turns the hooks off, once.
+  if ns.Herald ~= nil then
+    ns.Herald.OnError = onError
+  end
+
+  proto.moveIn = function(panel, from, to, duration, ease, delay)
+    local ok, take = guard(function()
+      -- Opening again, herald or not: the last close's gate (or an open's banner) still lingering goes.
+      if ns.Herald ~= nil then
+        ns.Herald:ReleasePanel(panel)
+      end
+      return wants("Open")
+    end)
+    if not ok or not take then
+      return moveIn(panel, from, to, duration, ease, delay)
+    end
+    local _, total = guard(function()
+      return ns.Herald:OpenTime()
+    end)
+    if type(total) ~= "number" then
+      return moveIn(panel, from, to, duration, ease, delay)
+    end
+    local before = tween.tweens[panel]
+    -- Held where it rests for the open's panel part: its own end still says it has shown and couples the chain.
+    local result = moveIn(panel, to, to, total, "linear", delay)
+    guard(function()
+      local state = started(tween, panel, before)
+      if state ~= nil then
+        open(panel, state, total, delay or 0)
+      end
+    end)
+    return result
+  end
+
+  proto.Hide = function(panel, ctx)
+    local ok, take = guard(function()
+      if not panel.frame:IsShown() or panel.closing then
+        -- Hide does nothing then (next/panel.lua's Hide returns): what lingers is left to finish.
+        return false
+      end
+      -- Closing, herald or not: the open's banner still lingering goes.
+      if ns.Herald ~= nil then
+        ns.Herald:ReleasePanel(panel)
+      end
+      return wants("Close")
+    end)
+    if not ok or not take then
+      return hide(panel, ctx)
+    end
+    -- Read before Hide replaces the panel's tween: an open it cuts short puts the panel at full strength as it stops.
+    local start = panel.frame:GetAlpha()
+    if start < UNSEEN then
+      -- Never seen: no gate over it; it goes plainly, unseen.
+      local before = tween.tweens[panel]
+      local result = hide(panel, ctx)
+      local state = started(tween, panel, before)
+      if state ~= nil and panel.closing then
+        unseen(panel, state, start)
+      end
+      return result
+    end
+    -- Begun where it stands, before it starts to go.
+    local _, run = guard(function()
+      return ns.Herald:Begin(panel, "Close")
+    end)
+    local _, total = guard(function()
+      return ns.Herald:CloseTime()
+    end)
+    local before = tween.tweens[panel]
+    local result = hide(panel, ctx)
+    local taken = false
+    if run ~= nil and type(total) == "number" then
+      guard(function()
+        local state = started(tween, panel, before)
+        if state ~= nil and panel.closing then
+          close(panel, state, run, total, start)
+          taken = true
+        end
+      end)
+    end
+    if not taken and run ~= nil then
+      pcall(run.Release, run)
+    end
+    return result
+  end
+  return true
+end
+
+-- UninstallFrom puts a prototype's own moveIn and Hide back.
+---@param proto table
+function hooks:UninstallFrom(proto)
+  local saved = type(proto) == "table" and proto._betterBagsThemesHerald or nil
+  if saved == nil then
+    return
+  end
+  proto.moveIn = saved.moveIn
+  proto.Hide = saved.Hide
+  proto._betterBagsThemesHerald = nil
+  -- The engine no longer tells hooks that are off (only this install's report: another may have replaced it).
+  if ns.Herald ~= nil and ns.Herald.OnError == saved.onError then
+    ns.Herald.OnError = nil
+  end
+end
+
+-- At load (after BetterBags, a dependency): BetterBags' panels when it has them; a BetterBags without Next, or whose
+-- panels have changed, is left alone.
+hooks.installed = false
+if addon ~= nil then
+  local nextPanel = addon:GetModule('NextPanel', true)
+  local tween = addon:GetModule('NextTween', true)
+  if nextPanel ~= nil and tween ~= nil then
+    hooks.installed = hooks:InstallOn(nextPanel.proto, tween)
+  end
+end

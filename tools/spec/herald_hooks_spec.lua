@@ -87,10 +87,11 @@ local SECTION_GRID = 2
 
 -- This addon's engine and hooks, loaded as its TOC loads them, once BetterBags' panels are.
 local ns = {}
-for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/Forge.lua", "themes/next/HeraldHooks.lua" }) do
+for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/Forge.lua", "themes/next/Bloom.lua",
+  "themes/next/HeraldHooks.lua" }) do
   assert(loadfile(THEMES .. file))("BetterBags-Themes", ns)
 end
-local herald, forge, hooks = ns.Herald, ns.Forge, ns.HeraldHooks
+local herald, forge, bloom, hooks = ns.Herald, ns.Forge, ns.Bloom, ns.HeraldHooks
 local nextPanel = addon:GetModule("NextPanel")
 
 describe("HeraldHooks on BetterBags Next's panels", function()
@@ -236,6 +237,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     hooks:UninstallFrom(nextPanel.proto)
     herald:Init()
     forge:Init()
+    bloom:Init()
     for i = #modules, 1, -1 do ResetModuleStub(modules[i][1]) end
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
     FreshNextThemes()
@@ -896,7 +898,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     end)
 
     it("joins the engines the hooks drive, after the herald, as the TOC loads them", function()
-      assert.are.same({ herald, forge }, ns.PanelEngines)
+      assert.are.same({ herald, forge, bloom }, ns.PanelEngines)
     end)
 
     it("forges the panel where it rests, unseen under the plate, and says it has shown at its Reveal's end", function()
@@ -1001,14 +1003,120 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.are.equal(0, #begun, "the forge never begun")
     end)
 
-    it("puts its OnError on the forge as on the herald, and takes it off both", function()
+    it("puts its OnError on every engine, and takes it off them all", function()
       assert.is_function(forge.OnError)
       assert.are.equal(herald.OnError, forge.OnError)
+      assert.are.equal(herald.OnError, bloom.OnError)
       hooks:UninstallFrom(nextPanel.proto)
       assert.is_nil(forge.OnError)
       assert.is_nil(herald.OnError)
+      assert.is_nil(bloom.OnError)
       hooks:InstallOn(nextPanel.proto, tween)
       assert.is_function(forge.OnError)
+      assert.is_function(bloom.OnError)
+    end)
+  end)
+  -- The Races - Night Elf theme's engine (ns.Bloom, Bloom.lua) through the same hooks.
+  describe("a moonlit bloom and a dissolve into fireflies (Panel.Bloom)", function()
+    local BLOOM = {
+      Open = {
+        Reveal = { 0.45, 0.85 },
+        Core = { Texture = "Glow", Color = "White", From = 40, To = 300, Time = { 0, 0.6 } },
+        Petals = { Texture = "Glow", Count = 6, Rings = 2, Reach = 1.1, Aspect = 0.5, Unfold = { 0.05, 0.5 },
+          Stagger = 0.1, Turn = 40, Away = { 0.5, 0.9 } },
+        Wisps = { Texture = "Glow", Colors = { "Gold" }, Count = 4, Born = { 0.15, 0.5 }, Life = { 0.6, 1.0 },
+          Speed = { 60, 120 }, Size = { 14, 24 }, Curl = 90 },
+      },
+      Close = {
+        Hide = 0.4, Vanish = { 0, 0.38 },
+        Fireflies = { Texture = "Glow", Colors = { "Gold" }, Count = 6, Born = { 0, 0.35 }, Life = { 0.8, 1.2 },
+          Size = { 8, 14 }, Speed = { 20, 50 }, Wander = 12, Blink = 3 },
+        Moon = { Texture = "Glow", Size = 90, Down = 120, Light = { 0, 0.3, 1.3, 1.7 } },
+      },
+    }
+    local begun
+
+    local function step(dt)
+      tween.driver:GetScript("OnUpdate")(tween.driver, dt)
+    end
+
+    local function lingering()
+      local n = 0
+      for _ in pairs(bloom.living) do n = n + 1 end
+      return n
+    end
+
+    local function clear()
+      local d = bloom:Layer().driver
+      for _ = 1, 80 do
+        local u = d:GetScript("OnUpdate")
+        if u == nil then return end
+        u(d, 0.05)
+      end
+    end
+
+    before_each(function()
+      bloom:Init()
+      hooks.broken = false
+      hooks:InstallOn(nextPanel.proto, tween)
+      begun = {}
+      local begin = bloom.Begin
+      override(bloom, "Begin", function(self, panel, phase)
+        local run = begin(self, panel, phase)
+        table.insert(begun, { run = run, phase = phase })
+        return run
+      end)
+      apply({ Panel = { Bloom = copy(BLOOM) } })
+    end)
+
+    after_each(function()
+      bloom:Init()
+      hooks.broken = false
+      backToDefault()
+    end)
+
+    it("blooms the panel where it rests, unseen at first, and says it has shown at its Reveal's end", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.are.equal(0, bag.offset)
+      local t = 0
+      while not shownAt and t < 2 do
+        step(0.01)
+        t = t + 0.01
+      end
+      assert.are.equal("Open", begun[1].phase)
+      assert.is_true(shownAt)
+      assert.is_true(math.abs(t - bloom:OpenTime()) < 0.02, "at " .. t)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering(), "the petals fading and the wisps on their own")
+      clear()
+      assert.are.equal(0, lingering())
+    end)
+
+    it("dissolves it where it stands, hides it at Hide, the fireflies and moon lingering", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      local base = bag.offset
+      bag:Hide(ctx())
+      assert.are.equal("Close", begun[#begun].phase)
+      step(0.2)
+      assert.are.equal(base, bag.offset)
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
+      step(0.25)
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      bag:Show(ctx())
+      assert.are.equal(0, lingering(), "given back as it opens again")
+    end)
+
+    it("mirrors on the bank", function()
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      step(0.3)
+      assert.is_true(begun[1].run.mirrored)
     end)
   end)
 end)

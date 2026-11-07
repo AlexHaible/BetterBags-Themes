@@ -156,7 +156,7 @@ the forge off but by another theme (no Animation switch from outside BetterBags,
 ### The hooks drive any of this addon's engines (`themes/next/HeraldHooks.lua`)
 
 The hooks were the herald's alone; they now drive whichever engine the theme in use has. Each engine file appends its
-engine to `ns.PanelEngines` as the TOC loads it (`Herald.lua`, then `Forge.lua`, both before `HeraldHooks.lua`), and
+engine to `ns.PanelEngines` as the TOC loads it (`Herald.lua`, then `Forge.lua`, then `Bloom.lua` for Races - Night Elf, next-themes-nightelf.md §28, all before `HeraldHooks.lua`), and
 `wants(phase)` returns the first engine whose `Opens()` (or `Closes()`) is true, unless one of BetterBags' own engines
 takes the phase; `open`, `close` and their runs use that engine. Every panel opening or closing gives back its lingering
 runs on every engine (`releaseAll`); `Fail` runs every engine's `Init`; `InstallOn` sets `OnError` on every engine and

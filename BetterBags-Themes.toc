@@ -75,6 +75,7 @@ themes/MacOSDark.lua
 themes/next/Shared.lua
 themes/next/Herald.lua
 themes/next/Forge.lua
+themes/next/Bloom.lua
 themes/next/HeraldHooks.lua
 themes/next/NightElf.lua
 themes/next/Human.lua

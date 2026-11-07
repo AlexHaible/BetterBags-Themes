@@ -87,10 +87,10 @@ local SECTION_GRID = 2
 
 -- This addon's engine and hooks, loaded as its TOC loads them, once BetterBags' panels are.
 local ns = {}
-for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/HeraldHooks.lua" }) do
+for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/Forge.lua", "themes/next/HeraldHooks.lua" }) do
   assert(loadfile(THEMES .. file))("BetterBags-Themes", ns)
 end
-local herald, hooks = ns.Herald, ns.HeraldHooks
+local herald, forge, hooks = ns.Herald, ns.Forge, ns.HeraldHooks
 local nextPanel = addon:GetModule("NextPanel")
 
 describe("HeraldHooks on BetterBags Next's panels", function()
@@ -235,6 +235,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
   teardown(function()
     hooks:UninstallFrom(nextPanel.proto)
     herald:Init()
+    forge:Init()
     for i = #modules, 1, -1 do ResetModuleStub(modules[i][1]) end
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
     FreshNextThemes()
@@ -816,6 +817,198 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       finishTweens()
       assert.is_false(bag.frame:IsShown())
       assert.are.equal(1, bag.frame:GetAlpha())
+    end)
+  end)
+  -- The Races - Dwarf theme's engine (ns.Forge, Forge.lua) through the same hooks: every engine of this addon joins
+  -- ns.PanelEngines as the TOC loads it, and the hooks drive the first whose theme part is in use.
+  describe("a forge's hammer and a vault (Panel.Forge)", function()
+    local FORGE = {
+      Open = {
+        Reveal = { 0.62, 0.92 },
+        Blows = { 0.12, 0.37, 0.62 },
+        Plate = { Texture = "Glow", Start = { 0.3, 0.1 }, Shapes = { { 0.6, 0.4 }, { 0.85, 0.75 }, { 1, 1 } },
+          Spread = 0.08, In = 0.06, Away = { 0.7, 0.95 }, Heat = { "Gold", "White" }, Cool = { 0.5, 1.0 } },
+        Hammer = { Texture = "Glow", Length = 260, Width = 64, Head = 44, Raise = 70, Fall = 0.09,
+          Away = { 0.66, 0.86 } },
+        Strike = { Shake = 4, Decay = 0.12,
+          Sparks = { Texture = "Glow", Colors = { "Gold" }, Count = 4, Speed = { 100, 200 }, Life = { 0.3, 0.5 } } },
+      },
+      Close = {
+        Hide = 0.32, Vanish = { 0.05, 0.3 }, Fade = { 0.85, 1.1 },
+        Steam = { Texture = "Glow", Count = 6, Burst = { 0.02, 0.25 }, Size = { 60, 120 }, Rise = { 60, 120 },
+          Life = { 0.5, 0.9 } },
+        Doors = { Shut = { 0.1, 0.32 }, Left = { Texture = "Glow" }, Right = { Texture = "Glow" } },
+        Clank = { Shake = 3, Decay = 0.15 },
+        Wheel = { Texture = "Glow", Size = 120, Spin = { 0.5, 0.8 }, Turn = 180 },
+      },
+    }
+    local begun, heraldBegun
+    local heraldBegin = herald.Begin
+
+    local function forging(spec)
+      apply({ Panel = { Forge = spec or copy(FORGE) } })
+    end
+
+    local function step(dt)
+      tween.driver:GetScript("OnUpdate")(tween.driver, dt)
+    end
+
+    local function lingering()
+      local n = 0
+      for _ in pairs(forge.living) do n = n + 1 end
+      return n
+    end
+
+    local function clear()
+      local d = forge:Layer().driver
+      for _ = 1, 60 do
+        local u = d:GetScript("OnUpdate")
+        if u == nil then return end
+        u(d, 0.05)
+      end
+    end
+
+    before_each(function()
+      forge:Init()
+      herald:Init()
+      hooks.broken = false
+      -- Installed afresh: an earlier test's install on another prototype, taken off, took its report off the engines.
+      hooks:InstallOn(nextPanel.proto, tween)
+      begun, heraldBegun = {}, 0
+      local begin = forge.Begin
+      override(forge, "Begin", function(self, panel, phase)
+        local run = begin(self, panel, phase)
+        table.insert(begun, { run = run, phase = phase, panel = panel })
+        return run
+      end)
+      override(herald, "Begin", function(self, panel, phase)
+        heraldBegun = heraldBegun + 1
+        return heraldBegin(self, panel, phase)
+      end)
+      forging()
+    end)
+
+    after_each(function()
+      forge:Init()
+      herald:Init()
+      hooks.broken = false
+      backToDefault()
+    end)
+
+    it("joins the engines the hooks drive, after the herald, as the TOC loads them", function()
+      assert.are.same({ herald, forge }, ns.PanelEngines)
+    end)
+
+    it("forges the panel where it rests, unseen under the plate, and says it has shown at its Reveal's end", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.are.equal(0, bag.offset, "in place, not sliding in")
+      assert.are.equal(0, bag.frame:GetAlpha())
+      local t, seen = 0, false
+      while not shownAt and t < 2 do
+        step(0.01)
+        t = t + 0.01
+        if not seen and t >= 0.3 then
+          seen = true
+          assert.are.equal(0, bag.frame:GetAlpha(), "unseen while it is hammered")
+          assert.is_true(begun[1].run.plate:IsShown(), "the plate glowing")
+          assert.is_true(begun[1].run.hammer:IsShown(), "the hammer swinging")
+        end
+      end
+      assert.are.equal("Open", begun[1].phase)
+      assert.are.equal(0, heraldBegun, "the herald never begun")
+      assert.is_true(shownAt)
+      assert.is_true(math.abs(t - forge:OpenTime()) < 0.02, "at " .. t)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering(), "the plate cooling and its last sparks on their own")
+      clear()
+      assert.are.equal(0, lingering())
+    end)
+
+    it("quenches it where it stands, hides it as the vault shuts, the vault clanking on its own after", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      local base = bag.offset
+      bag:Hide(ctx())
+      assert.are.equal("Close", begun[#begun].phase)
+      local run = begun[#begun].run
+      step(0.2)
+      assert.are.equal(base, bag.offset, "where it stands")
+      assert.is_true(run.left:IsShown(), "the leaves sliding in")
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "fading under the steam: " .. alpha)
+      step(0.1)
+      assert.is_true(bag.frame:IsShown(), "not yet")
+      step(0.03)
+      assert.is_false(bag.frame:IsShown(), "gone once it is shut")
+      assert.are.equal(1, bag.frame:GetAlpha(), "at full strength for its next open")
+      assert.are.equal(1, lingering(), "the vault locking on its own")
+      clear()
+      assert.are.equal(0, lingering())
+    end)
+
+    it("mirrors on the bank", function()
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      step(0.3)
+      assert.is_true(begun[1].run.mirrored)
+    end)
+
+    it("gives back the last close's vault when the panel opens again under it", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      bag:Hide(ctx())
+      finishTweens()
+      local closing = begun[#begun].run
+      assert.is_true(forge.living[closing] == true)
+      bag:Show(ctx())
+      assert.is_true(closing.released)
+    end)
+
+    it("turns itself off on an error in a lingering forge run, its driver stopped", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      bag:Hide(ctx())
+      finishTweens()
+      local run = begun[#begun].run
+      local errors = {}
+      override(_G, "geterrorhandler", function() return function(err) table.insert(errors, tostring(err)) end end)
+      run.Draw = function() error("boom") end
+      forge:Layer().driver:GetScript("OnUpdate")(forge:Layer().driver, 0.01)
+      assert.is_true(hooks.broken)
+      assert.are.equal(1, #errors)
+      assert.is_nil(forge:Layer().driver:GetScript("OnUpdate"))
+    end)
+
+    it("gives back what the forge has lingering when the hooks turn themselves off", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      bag:Hide(ctx())
+      finishTweens()
+      assert.are.equal(1, lingering())
+      override(_G, "geterrorhandler", function() return function() end end)
+      hooks:Fail("boom")
+      assert.are.equal(0, lingering())
+    end)
+
+    it("lets the herald take a theme that has both, the first engine the TOC loads", function()
+      apply({ Panel = { Forge = copy(FORGE), Herald = { Open = { Reveal = { 0.2, 0.4 } }, Close = { Hide = 0.2 } } } })
+      local bag = nextBag:Create(ctx())
+      bag:Show(ctx())
+      step(0.05)
+      assert.is_true(heraldBegun > 0)
+      assert.are.equal(0, #begun, "the forge never begun")
+    end)
+
+    it("puts its OnError on the forge as on the herald, and takes it off both", function()
+      assert.is_function(forge.OnError)
+      assert.are.equal(herald.OnError, forge.OnError)
+      hooks:UninstallFrom(nextPanel.proto)
+      assert.is_nil(forge.OnError)
+      assert.is_nil(herald.OnError)
+      hooks:InstallOn(nextPanel.proto, tween)
+      assert.is_function(forge.OnError)
     end)
   end)
 end)

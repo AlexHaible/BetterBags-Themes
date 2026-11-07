@@ -10,16 +10,20 @@ export PATH="$HOME/.local/lua51/bin:$PATH"            # BetterBags' Lua 5.1 bust
 export BETTERBAGS_THEMES=<this addon's folder>
 busted <this addon's folder>/tools/spec/herald_spec.lua         # the herald engine (themes/next/Herald.lua)
 busted <this addon's folder>/tools/spec/herald_hooks_spec.lua   # its hooks on BetterBags' real panels (HeraldHooks.lua)
+busted <this addon's folder>/tools/spec/forge_spec.lua          # the forge engine (themes/next/Forge.lua)
 ```
 
 On Windows from Git Bash, `cmd //c busted.bat <path>` in place of `busted <path>`.
 
 - `herald_spec.lua` loads BetterBags' `next/style.lua` and this addon's `themes/next/Herald.lua`, and draws runs over a
   fake panel with a seeded `Random`, by explicit times and the herald layer's driver.
+- `forge_spec.lua` does the same for `themes/next/Forge.lua` (the Races - Dwarf theme's engine).
+- `forge_dump.lua` is not a test: it dumps the quads the forge draws for its theme, for a storyboard.
 - `herald_hooks_spec.lua` builds BetterBags' real backpack and bank panels (its harness is a copy of BetterBags'
-  `spec/next/theme_panel_spec.lua` setup) and loads `Herald.lua` and `HeraldHooks.lua` the way the TOC does.
+  `spec/next/theme_panel_spec.lua` setup) and loads `Herald.lua`, `Forge.lua` and `HeraldHooks.lua` the way the TOC
+  does: both engines through the hooks.
 
 BetterBags' own checks of this addon's Next themes (every theme file in the TOC loaded, `Check` clean on every client,
 every theme drawn on open bags) are in BetterBags' `tools/next_theme_check/` (its README).
 
-Lint: `luacheck themes/next/Herald.lua themes/next/HeraldHooks.lua tools/spec` from this folder (`.luacheckrc`).
+Lint: `luacheck themes/next tools/spec` from this folder (`.luacheckrc`).

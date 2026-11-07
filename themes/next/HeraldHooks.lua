@@ -1,8 +1,13 @@
 local _, ns = ...
 
--- HeraldHooks lets a Next theme of this addon open its panels under a herald's banner and close them behind a castle's
--- gate (Panel.Herald, drawn by ns.Herald, Herald.lua; the Races - Human theme), though this addon adds no code to
--- BetterBags. BetterBags' panels all inherit from one prototype (NextPanel.proto, next/panel.lua: `nextPanel.proto =
+-- HeraldHooks lets a Next theme of this addon open and close its panels through one of this addon's own engines, though
+-- this addon adds no code to BetterBags: ns.Herald (Herald.lua, Panel.Herald: a herald's banner and a castle's gate, the
+-- Races - Human theme) and ns.Forge (Forge.lua, Panel.Forge: hammered out of molten metal, quenched and shut like a
+-- vault, the Races - Dwarf theme). Each engine joins ns.PanelEngines as the TOC loads it, and has the same contract
+-- (Opens, Closes, OpenTime, CloseTime, Begin, ReleasePanel, Init, OnError; a run's Unfold, Raise, Linger, Release); the
+-- first engine in that list whose theme part opens (or closes) takes the phase. Below, "the herald" is whichever engine
+-- it is.
+-- BetterBags' panels all inherit from one prototype (NextPanel.proto, next/panel.lua: `nextPanel.proto =
 -- panelProto`), and every open and close goes through two of its methods, which it wraps:
 --   moveIn(from, to, duration, ease, delay): every way a panel comes in (Show, Enter for a chained bag) ends here, and
 --     its plain slide is one tween of the panel's own (NextTween, keyed by the panel) whose end says it has shown and
@@ -35,6 +40,12 @@ local ENGINES = {
 
 local addon = LibStub('AceAddon-3.0'):GetAddon('BetterBags', true)
 
+-- engines lists this addon's engines, in the order the TOC loads them: none on a BetterBags without Next.
+---@return table[]
+local function engines()
+  return ns.PanelEngines or {}
+end
+
 -- Fail stops the hooks for good: reports the error once (the client's error handler, as any addon error is), and gives
 -- back every run and puts every panel it was drawing at full strength.
 ---@param err any
@@ -48,9 +59,9 @@ function hooks:Fail(err)
     pcall(function() panel.frame:SetAlpha(1) end)
   end
   self.active = {}
-  -- What lingers on the layer too, and its driver stopped (ns.Herald:Init).
-  if ns.Herald ~= nil then
-    pcall(ns.Herald.Init, ns.Herald)
+  -- What lingers on each engine's layer too, and its driver stopped (its Init).
+  for _, engine in ipairs(engines()) do
+    pcall(engine.Init, engine)
   end
   if type(geterrorhandler) == "function" then
     pcall(geterrorhandler(), "BetterBags - Themes' herald animation stopped: " .. tostring(err))
@@ -74,26 +85,37 @@ local function guard(fn)
   return true, result
 end
 
--- wants says the theme in use opens ("Open") or closes ("Close") its panels under a herald, and no engine of BetterBags'
--- own does.
+-- wants returns this addon's engine that opens ("Open") or closes ("Close") the theme in use's panels (the first in
+-- ns.PanelEngines), nil when none does or an engine of BetterBags' own does.
 ---@param phase string
----@return boolean
+---@return table?
 local function wants(phase)
-  local herald = ns.Herald
-  if herald == nil then
-    return false
-  end
-  if phase == "Open" and not herald:Opens() or phase == "Close" and not herald:Closes() then
-    return false
-  end
   local method = phase == "Open" and "Opens" or "Closes"
+  local herald
+  for _, engine in ipairs(engines()) do
+    if engine[method](engine) then
+      herald = engine
+      break
+    end
+  end
+  if herald == nil then
+    return nil
+  end
   for _, name in ipairs(ENGINES[phase]) do
     local engine = addon:GetModule(name, true)
     if engine ~= nil and type(engine[method]) == "function" and engine[method](engine) then
-      return false
+      return nil
     end
   end
-  return true
+  return herald
+end
+
+-- releaseAll gives back a panel's lingering runs on every engine.
+---@param panel table
+local function releaseAll(panel)
+  for _, engine in ipairs(engines()) do
+    engine:ReleasePanel(panel)
+  end
 end
 
 -- started returns the tween BetterBags has just started for a panel (NextTween's state for it), or nil when it started
@@ -116,8 +138,8 @@ end
 ---@param state table
 ---@param total number
 ---@param delay number
-local function open(panel, state, total, delay)
-  local herald = ns.Herald
+---@param herald table The engine.
+local function open(panel, state, total, delay, herald)
   local options = state.options
   local update, done, stop = options.onUpdate, options.onDone, options.onStop
   local run
@@ -191,8 +213,8 @@ end
 ---@param run table
 ---@param total number
 ---@param start number The panel's alpha as it began to close (a half-shown panel closes from there).
-local function close(panel, state, run, total, start)
-  local herald = ns.Herald
+---@param herald table The engine.
+local function close(panel, state, run, total, start, herald)
   local options = state.options
   local update, done, stop = options.onUpdate, options.onDone, options.onStop
   local hold, to = options.from, options.to
@@ -310,24 +332,22 @@ function hooks:InstallOn(proto, tween)
     hooks:Fail(err)
   end
   proto._betterBagsThemesHerald = { moveIn = moveIn, Hide = hide, onError = onError }
-  -- A lingering run whose draw fails (on the layer's driver, out of any hook's guard) turns the hooks off, once.
-  if ns.Herald ~= nil then
-    ns.Herald.OnError = onError
+  -- A lingering run whose draw fails (on an engine's driver, out of any hook's guard) turns the hooks off, once.
+  for _, engine in ipairs(engines()) do
+    engine.OnError = onError
   end
 
   proto.moveIn = function(panel, from, to, duration, ease, delay)
-    local ok, take = guard(function()
+    local ok, herald = guard(function()
       -- Opening again, herald or not: the last close's gate (or an open's banner) still lingering goes.
-      if ns.Herald ~= nil then
-        ns.Herald:ReleasePanel(panel)
-      end
+      releaseAll(panel)
       return wants("Open")
     end)
-    if not ok or not take then
+    if not ok or not herald then
       return moveIn(panel, from, to, duration, ease, delay)
     end
     local _, total = guard(function()
-      return ns.Herald:OpenTime()
+      return herald:OpenTime()
     end)
     if type(total) ~= "number" then
       return moveIn(panel, from, to, duration, ease, delay)
@@ -338,25 +358,23 @@ function hooks:InstallOn(proto, tween)
     guard(function()
       local state = started(tween, panel, before)
       if state ~= nil then
-        open(panel, state, total, delay or 0)
+        open(panel, state, total, delay or 0, herald)
       end
     end)
     return result
   end
 
   proto.Hide = function(panel, ctx)
-    local ok, take = guard(function()
+    local ok, herald = guard(function()
       if not panel.frame:IsShown() or panel.closing then
         -- Hide does nothing then (next/panel.lua's Hide returns): what lingers is left to finish.
-        return false
+        return nil
       end
       -- Closing, herald or not: the open's banner still lingering goes.
-      if ns.Herald ~= nil then
-        ns.Herald:ReleasePanel(panel)
-      end
+      releaseAll(panel)
       return wants("Close")
     end)
-    if not ok or not take then
+    if not ok or not herald then
       return hide(panel, ctx)
     end
     -- Read before Hide replaces the panel's tween: an open it cuts short puts the panel at full strength as it stops.
@@ -373,10 +391,10 @@ function hooks:InstallOn(proto, tween)
     end
     -- Begun where it stands, before it starts to go.
     local _, run = guard(function()
-      return ns.Herald:Begin(panel, "Close")
+      return herald:Begin(panel, "Close")
     end)
     local _, total = guard(function()
-      return ns.Herald:CloseTime()
+      return herald:CloseTime()
     end)
     local before = tween.tweens[panel]
     local result = hide(panel, ctx)
@@ -385,7 +403,7 @@ function hooks:InstallOn(proto, tween)
       guard(function()
         local state = started(tween, panel, before)
         if state ~= nil and panel.closing then
-          close(panel, state, run, total, start)
+          close(panel, state, run, total, start, herald)
           taken = true
         end
       end)
@@ -408,9 +426,11 @@ function hooks:UninstallFrom(proto)
   proto.moveIn = saved.moveIn
   proto.Hide = saved.Hide
   proto._betterBagsThemesHerald = nil
-  -- The engine no longer tells hooks that are off (only this install's report: another may have replaced it).
-  if ns.Herald ~= nil and ns.Herald.OnError == saved.onError then
-    ns.Herald.OnError = nil
+  -- The engines no longer tell hooks that are off (only this install's report: another may have replaced it).
+  for _, engine in ipairs(engines()) do
+    if engine.OnError == saved.onError then
+      engine.OnError = nil
+    end
   end
 end
 

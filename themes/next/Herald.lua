@@ -35,6 +35,9 @@ end
 -- (style.Theme, the resolved theme with the player's Animation switches laid over it, next/style.lua's Use).
 local herald = {}
 ns.Herald = herald
+-- The engines HeraldHooks drives, in the order the TOC loads them (the first whose theme part is in use takes a phase).
+ns.PanelEngines = ns.PanelEngines or {}
+table.insert(ns.PanelEngines, herald)
 
 -- Where the herald takes its randomness (a source of numbers in [0, 1)): replaced by the specs.
 herald.Random = math.random

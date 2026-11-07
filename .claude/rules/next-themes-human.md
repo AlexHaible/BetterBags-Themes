@@ -178,6 +178,8 @@ refresh-scheduler.md §11). The panel's part of the open is `Reveal[2]` (`OpenTi
 
 ### The hooks (`ns.HeraldHooks`, `themes/next/HeraldHooks.lua`)
 
+Since the Races - Dwarf theme the hooks drive any of this addon's engines (`ns.PanelEngines`: the herald, then `ns.Forge`), the first whose theme part takes the phase; what follows says "the herald" for whichever it is (next-themes-dwarf.md §27).
+
 BetterBags' panels all inherit from one prototype, `NextPanel.proto` (`next/panel.lua:333-334`, `Extend` :375, `Create`
 :384), and every open and close of every panel goes through two of its methods. Installed at load (BetterBags is a
 dependency, so its modules exist), the hooks wrap them, keeping the originals on the prototype

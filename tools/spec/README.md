@@ -12,18 +12,17 @@ busted <this addon's folder>/tools/spec/herald_spec.lua         # the herald eng
 busted <this addon's folder>/tools/spec/herald_hooks_spec.lua   # its hooks on BetterBags' real panels (HeraldHooks.lua)
 busted <this addon's folder>/tools/spec/forge_spec.lua          # the forge engine (themes/next/Forge.lua)
 busted <this addon's folder>/tools/spec/bloom_spec.lua          # the bloom engine (themes/next/Bloom.lua)
+busted <this addon's folder>/tools/spec/gizmo_spec.lua          # the gizmo engine (themes/next/Gizmo.lua)
 ```
 
 On Windows from Git Bash, `cmd //c busted.bat <path>` in place of `busted <path>`.
 
 - `herald_spec.lua` loads BetterBags' `next/style.lua` and this addon's `themes/next/Herald.lua`, and draws runs over a
   fake panel with a seeded `Random`, by explicit times and the herald layer's driver.
-- `forge_spec.lua` and `bloom_spec.lua` do the same for `themes/next/Forge.lua` (Races - Dwarf) and
-  `themes/next/Bloom.lua` (Races - Night Elf).
-- `forge_dump.lua` and `bloom_dump.lua` are not tests: they dump the quads an engine draws for its theme, for a storyboard.
+- `forge_spec.lua`, `bloom_spec.lua` and `gizmo_spec.lua` do the same for `themes/next/Forge.lua` (Races - Dwarf), `Bloom.lua` (Races - Night Elf) and `Gizmo.lua` (Races - Gnome).
+- `forge_dump.lua`, `bloom_dump.lua` and `gizmo_dump.lua` are not tests: they dump the quads an engine draws for its theme, for a storyboard.
 - `herald_hooks_spec.lua` builds BetterBags' real backpack and bank panels (its harness is a copy of BetterBags'
-  `spec/next/theme_panel_spec.lua` setup) and loads `Herald.lua`, `Forge.lua`, `Bloom.lua` and `HeraldHooks.lua` the
-  way the TOC does: every engine through the hooks.
+  `spec/next/theme_panel_spec.lua` setup) and loads every engine (`Herald.lua`, `Forge.lua`, `Bloom.lua`, `Gizmo.lua`) and `HeraldHooks.lua` the way the TOC does: every engine through the hooks.
 
 BetterBags' own checks of this addon's Next themes (every theme file in the TOC loaded, `Check` clean on every client,
 every theme drawn on open bags) are in BetterBags' `tools/next_theme_check/` (its README).

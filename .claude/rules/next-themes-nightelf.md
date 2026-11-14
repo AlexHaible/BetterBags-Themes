@@ -19,7 +19,7 @@ nuts."
 from `tools/next_ornaments.py`, refined round by round before): upgraded in place rather than a second Night Elf theme,
 so a player who picked it keeps it and the roots stay. Its engine is this addon's own, as Races - Human's and Races -
 Dwarf's are (next-themes-human.md §26, next-themes-dwarf.md §27), driven by `HeraldHooks.lua` through
-`ns.PanelEngines` (TOC order: Herald, Forge, Bloom, then the hooks).
+`ns.PanelEngines` (TOC order: Herald, Forge, Bloom, then Gizmo for Races - Gnome, next-themes-gnome.md §29, then the hooks).
 
 ### The look (`themes/next/NightElf.lua`, `tools/next_nightelf.py`)
 

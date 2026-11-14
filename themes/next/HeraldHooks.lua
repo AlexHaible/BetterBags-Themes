@@ -3,8 +3,9 @@ local _, ns = ...
 -- HeraldHooks lets a Next theme of this addon open and close its panels through one of this addon's own engines, though
 -- this addon adds no code to BetterBags: ns.Herald (Herald.lua, Panel.Herald: a herald's banner and a castle's gate, the
 -- Races - Human theme), ns.Forge (Forge.lua, Panel.Forge: hammered out of molten metal, quenched and shut like a vault,
--- the Races - Dwarf theme) and ns.Bloom (Bloom.lua, Panel.Bloom: a moonlit bloom, a dissolve into fireflies and owl
--- feathers, the Races - Night Elf theme). Each engine joins ns.PanelEngines as the TOC loads it, and has the same
+-- the Races - Dwarf theme), ns.Bloom (Bloom.lua, Panel.Bloom: a moonlit bloom, a dissolve into fireflies and owl
+-- feathers, the Races - Night Elf theme) and ns.Gizmo (Gizmo.lua, Panel.Gizmo: assembled from gears and pistons, folded
+-- up until it short-circuits, the Races - Gnome theme). Each engine joins ns.PanelEngines as the TOC loads it, and has the same
 -- contract (Opens, Closes, OpenTime, CloseTime, Begin, ReleasePanel, Init, OnError; a run's Unfold, Raise, Linger,
 -- Release); the first engine in that list whose theme part opens (or closes) takes the phase. Below, "the herald" is
 -- whichever engine it is.

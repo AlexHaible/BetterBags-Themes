@@ -76,10 +76,12 @@ themes/next/Shared.lua
 themes/next/Herald.lua
 themes/next/Forge.lua
 themes/next/Bloom.lua
+themes/next/Gizmo.lua
 themes/next/HeraldHooks.lua
 themes/next/NightElf.lua
 themes/next/Human.lua
 themes/next/Dwarf.lua
+themes/next/Gnome.lua
 
 #@debug@
 ## Version: DEV

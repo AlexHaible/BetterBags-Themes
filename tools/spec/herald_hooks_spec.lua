@@ -88,10 +88,11 @@ local SECTION_GRID = 2
 -- This addon's engine and hooks, loaded as its TOC loads them, once BetterBags' panels are.
 local ns = {}
 for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/Forge.lua", "themes/next/Bloom.lua",
+  "themes/next/Gizmo.lua",
   "themes/next/HeraldHooks.lua" }) do
   assert(loadfile(THEMES .. file))("BetterBags-Themes", ns)
 end
-local herald, forge, bloom, hooks = ns.Herald, ns.Forge, ns.Bloom, ns.HeraldHooks
+local herald, forge, bloom, gizmo, hooks = ns.Herald, ns.Forge, ns.Bloom, ns.Gizmo, ns.HeraldHooks
 local nextPanel = addon:GetModule("NextPanel")
 
 describe("HeraldHooks on BetterBags Next's panels", function()
@@ -238,6 +239,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     herald:Init()
     forge:Init()
     bloom:Init()
+    gizmo:Init()
     for i = #modules, 1, -1 do ResetModuleStub(modules[i][1]) end
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
     FreshNextThemes()
@@ -898,7 +900,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     end)
 
     it("joins the engines the hooks drive, after the herald, as the TOC loads them", function()
-      assert.are.same({ herald, forge, bloom }, ns.PanelEngines)
+      assert.are.same({ herald, forge, bloom, gizmo }, ns.PanelEngines)
     end)
 
     it("forges the panel where it rests, unseen under the plate, and says it has shown at its Reveal's end", function()
@@ -1007,10 +1009,12 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.is_function(forge.OnError)
       assert.are.equal(herald.OnError, forge.OnError)
       assert.are.equal(herald.OnError, bloom.OnError)
+      assert.are.equal(herald.OnError, gizmo.OnError)
       hooks:UninstallFrom(nextPanel.proto)
       assert.is_nil(forge.OnError)
       assert.is_nil(herald.OnError)
       assert.is_nil(bloom.OnError)
+      assert.is_nil(gizmo.OnError)
       hooks:InstallOn(nextPanel.proto, tween)
       assert.is_function(forge.OnError)
       assert.is_function(bloom.OnError)
@@ -1105,6 +1109,107 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       local alpha = bag.frame:GetAlpha()
       assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
       step(0.25)
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      bag:Show(ctx())
+      assert.are.equal(0, lingering(), "given back as it opens again")
+    end)
+
+    it("mirrors on the bank", function()
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      step(0.3)
+      assert.is_true(begun[1].run.mirrored)
+    end)
+  end)
+  -- The Races - Gnome theme's engine (ns.Gizmo, Gizmo.lua) through the same hooks.
+  describe("a gizmo assembling and fizzling out (Panel.Gizmo)", function()
+    local GIZMO = {
+      Open = {
+        Reveal = { 0.5, 0.85 },
+        Plates = { Texture = "Glow", Count = 4, Slide = 0.2, Stagger = 0.08, Overshoot = 1.7, Away = { 0.6, 0.9 } },
+        Pistons = { Texture = "Glow", Thickness = 16, Reach = 40 },
+        Gears = { Texture = "Glow", Count = 4, Size = { 30, 60 }, Born = { 0, 0.3 }, Pop = 0.2, Spin = 180,
+          Away = { 0.65, 0.95 } },
+      },
+      Close = {
+        Hide = 0.2, Vanish = { 0.04, 0.18 }, Fade = { 1.0, 1.3 },
+        Plates = { Texture = "Glow", Count = 4, In = { 0, 0.15 }, Fold = { 0.2, 0.6 }, Bar = 40, Squeeze = 0.7 },
+        Fizzle = { At = 0.65, Shake = 4, Decay = 0.25,
+          Smoke = { Texture = "Glow", Count = 4, Size = { 40, 80 }, Rise = { 30, 60 }, Life = { 0.6, 0.9 } } },
+      },
+    }
+    local begun
+
+    local function step(dt)
+      tween.driver:GetScript("OnUpdate")(tween.driver, dt)
+    end
+
+    local function lingering()
+      local n = 0
+      for _ in pairs(gizmo.living) do n = n + 1 end
+      return n
+    end
+
+    local function clear()
+      local d = gizmo:Layer().driver
+      for _ = 1, 80 do
+        local u = d:GetScript("OnUpdate")
+        if u == nil then return end
+        u(d, 0.05)
+      end
+    end
+
+    before_each(function()
+      gizmo:Init()
+      hooks.broken = false
+      hooks:InstallOn(nextPanel.proto, tween)
+      begun = {}
+      local begin = gizmo.Begin
+      override(gizmo, "Begin", function(self, panel, phase)
+        local run = begin(self, panel, phase)
+        table.insert(begun, { run = run, phase = phase })
+        return run
+      end)
+      apply({ Panel = { Gizmo = copy(GIZMO) } })
+    end)
+
+    after_each(function()
+      gizmo:Init()
+      hooks.broken = false
+      backToDefault()
+    end)
+
+    it("assembles the panel where it rests and says it has shown at its Reveal's end", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.are.equal(0, bag.offset)
+      local t = 0
+      while not shownAt and t < 2 do
+        step(0.01)
+        t = t + 0.01
+      end
+      assert.are.equal("Open", begun[1].phase)
+      assert.is_true(math.abs(t - gizmo:OpenTime()) < 0.02, "at " .. t)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      clear()
+      assert.are.equal(0, lingering())
+    end)
+
+    it("covers it where it stands, hides it at Hide, the contraption folding and fizzling on its own", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      local base = bag.offset
+      bag:Hide(ctx())
+      assert.are.equal("Close", begun[#begun].phase)
+      step(0.1)
+      assert.are.equal(base, bag.offset)
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
+      step(0.12)
       assert.is_false(bag.frame:IsShown())
       assert.are.equal(1, bag.frame:GetAlpha())
       assert.are.equal(1, lingering())

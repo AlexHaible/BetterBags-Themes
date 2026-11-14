@@ -16,7 +16,8 @@ gold, and close is it ascending into a pillar of light like a lightforged telepo
 
 A new theme, key `RacesLightforgedDraenei` ("Races - Lightforged Draenei"; the classic Sonata theme of that key,
 `themes/LightforgedDraenei.lua`, is in another registry). Its engine is this addon's own, the eighth `HeraldHooks.lua`
-drives through `ns.PanelEngines` (TOC order: Herald, Forge, Bloom, Gizmo, Prism, Howl, Rift, Beacon, then the hooks;
+drives through `ns.PanelEngines` (TOC order: Herald, Forge, Bloom, Gizmo, Prism, Howl, Rift, Beacon, then Magma for Races - Dark Iron Dwarf,
+next-themes-darkiron.md §34, then the hooks;
 next-themes-human.md §26 for the family's contract).
 
 ### The look (`themes/next/Lightforged.lua`, `tools/next_lightforged.py`, `textures/next/Lightforged/`)

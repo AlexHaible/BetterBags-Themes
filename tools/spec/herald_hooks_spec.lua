@@ -89,11 +89,12 @@ local SECTION_GRID = 2
 local ns = {}
 for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/Forge.lua", "themes/next/Bloom.lua",
   "themes/next/Gizmo.lua", "themes/next/Prism.lua", "themes/next/Howl.lua", "themes/next/Rift.lua",
+  "themes/next/Beacon.lua",
   "themes/next/HeraldHooks.lua" }) do
   assert(loadfile(THEMES .. file))("BetterBags-Themes", ns)
 end
-local herald, forge, bloom, gizmo, prism, howl, rift, hooks = ns.Herald, ns.Forge, ns.Bloom, ns.Gizmo, ns.Prism,
-  ns.Howl, ns.Rift, ns.HeraldHooks
+local herald, forge, bloom, gizmo, prism, howl, rift, beacon, hooks = ns.Herald, ns.Forge, ns.Bloom, ns.Gizmo,
+  ns.Prism, ns.Howl, ns.Rift, ns.Beacon, ns.HeraldHooks
 local nextPanel = addon:GetModule("NextPanel")
 
 describe("HeraldHooks on BetterBags Next's panels", function()
@@ -244,6 +245,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     prism:Init()
     howl:Init()
     rift:Init()
+    beacon:Init()
     for i = #modules, 1, -1 do ResetModuleStub(modules[i][1]) end
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
     FreshNextThemes()
@@ -904,7 +906,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     end)
 
     it("joins the engines the hooks drive, after the herald, as the TOC loads them", function()
-      assert.are.same({ herald, forge, bloom, gizmo, prism, howl, rift }, ns.PanelEngines)
+      assert.are.same({ herald, forge, bloom, gizmo, prism, howl, rift, beacon }, ns.PanelEngines)
     end)
 
     it("forges the panel where it rests, unseen under the plate, and says it has shown at its Reveal's end", function()
@@ -1017,6 +1019,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.are.equal(herald.OnError, prism.OnError)
       assert.are.equal(herald.OnError, howl.OnError)
       assert.are.equal(herald.OnError, rift.OnError)
+      assert.are.equal(herald.OnError, beacon.OnError)
       hooks:UninstallFrom(nextPanel.proto)
       assert.is_nil(forge.OnError)
       assert.is_nil(herald.OnError)
@@ -1025,6 +1028,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.is_nil(prism.OnError)
       assert.is_nil(howl.OnError)
       assert.is_nil(rift.OnError)
+      assert.is_nil(beacon.OnError)
       hooks:InstallOn(nextPanel.proto, tween)
       assert.is_function(forge.OnError)
       assert.is_function(bloom.OnError)
@@ -1514,6 +1518,105 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     end)
 
     it("swallows it where it stands, hides it at Hide, the pieces falling in on their own", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      local base = bag.offset
+      bag:Hide(ctx())
+      assert.are.equal("Close", begun[#begun].phase)
+      step(0.2)
+      assert.are.equal(base, bag.offset)
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
+      step(0.12)
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      bag:Show(ctx())
+      assert.are.equal(0, lingering(), "given back as it opens again")
+    end)
+
+    it("mirrors on the bank", function()
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      step(0.3)
+      assert.is_true(begun[1].run.mirrored)
+    end)
+  end)
+  -- The Races - Lightforged Draenei theme's engine (ns.Beacon, Beacon.lua) through the same hooks.
+  describe("forged under a beam of light and taken up a pillar of light (Panel.Beacon)", function()
+    local BEACON = {
+      Open = {
+        Reveal = { 0.5, 0.85 },
+        Beam = { Texture = "Glow", Width = 100, Above = 200, Drop = { 0, 0.2 }, Light = { 0, 0.05, 0.6, 0.9 } },
+        Plates = { Texture = "Glow", Count = 5, Forge = { 0.2, 0.6 }, Stagger = 0.1, Drop = 20, Away = { 0.6, 0.9 } },
+        Motes = { Texture = "Glow", Count = 3, Size = { 10, 20 }, Born = { 0.1, 0.5 }, Life = 0.4, Rise = 100 },
+      },
+      Close = {
+        Hide = 0.3, Vanish = { 0.12, 0.28 },
+        Slices = { Texture = "Glow", Count = 6, In = { 0.05, 0.12 }, Rise = { 0.15, 1.0 }, Stagger = 0.3, Lift = 200 },
+        Pillar = { Texture = "Glow", Width = 120, Above = 200, Light = { 0.02, 0.2, 1.0, 1.25 }, Narrow = { 1.0, 1.2 } },
+      },
+    }
+    local begun
+
+    local function step(dt)
+      tween.driver:GetScript("OnUpdate")(tween.driver, dt)
+    end
+
+    local function lingering()
+      local n = 0
+      for _ in pairs(beacon.living) do n = n + 1 end
+      return n
+    end
+
+    local function clear()
+      local d = beacon:Layer().driver
+      for _ = 1, 80 do
+        local u = d:GetScript("OnUpdate")
+        if u == nil then return end
+        u(d, 0.05)
+      end
+    end
+
+    before_each(function()
+      beacon:Init()
+      hooks.broken = false
+      hooks:InstallOn(nextPanel.proto, tween)
+      begun = {}
+      local begin = beacon.Begin
+      override(beacon, "Begin", function(self, panel, phase)
+        local run = begin(self, panel, phase)
+        table.insert(begun, { run = run, phase = phase })
+        return run
+      end)
+      apply({ Panel = { Beacon = copy(BEACON) } })
+    end)
+
+    after_each(function()
+      beacon:Init()
+      hooks.broken = false
+      backToDefault()
+    end)
+
+    it("forges the panel where it rests and says it has shown at its Reveal's end", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.are.equal(0, bag.offset)
+      local t = 0
+      while not shownAt and t < 2 do
+        step(0.01)
+        t = t + 0.01
+      end
+      assert.are.equal("Open", begun[1].phase)
+      assert.is_true(math.abs(t - beacon:OpenTime()) < 0.02, "at " .. t)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      clear()
+      assert.are.equal(0, lingering())
+    end)
+
+    it("takes it up where it stands, hides it at Hide, the slices rising on their own", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       clear()
       local base = bag.offset

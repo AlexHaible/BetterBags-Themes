@@ -16,7 +16,8 @@ collapsing into a singularity and being swallowed by a black hole?) be super cre
 
 A new theme, key `RacesVoidElf` ("Races - Void Elf"; the classic Sonata theme of that key is in another registry). Its
 engine is this addon's own, the seventh `HeraldHooks.lua` drives through `ns.PanelEngines` (TOC order: Herald, Forge,
-Bloom, Gizmo, Prism, Howl, Rift, then the hooks; next-themes-human.md §26 for the family's contract).
+Bloom, Gizmo, Prism, Howl, Rift, then Beacon for Races - Lightforged Draenei, next-themes-lightforged.md §33, then the
+hooks; next-themes-human.md §26 for the family's contract).
 
 ### The look (`themes/next/VoidElf.lua`, `tools/next_voidelf.py`, `textures/next/VoidElf/`)
 

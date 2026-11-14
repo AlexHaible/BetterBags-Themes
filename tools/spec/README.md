@@ -16,19 +16,20 @@ busted <this addon's folder>/tools/spec/gizmo_spec.lua          # the gizmo engi
 busted <this addon's folder>/tools/spec/prism_spec.lua          # the prism engine (themes/next/Prism.lua)
 busted <this addon's folder>/tools/spec/howl_spec.lua           # the howl engine (themes/next/Howl.lua)
 busted <this addon's folder>/tools/spec/rift_spec.lua           # the rift engine (themes/next/Rift.lua)
+busted <this addon's folder>/tools/spec/beacon_spec.lua         # the beacon engine (themes/next/Beacon.lua)
 ```
 
 On Windows from Git Bash, `cmd //c busted.bat <path>` in place of `busted <path>`.
 
 - `herald_spec.lua` loads BetterBags' `next/style.lua` and this addon's `themes/next/Herald.lua`, and draws runs over a
   fake panel with a seeded `Random`, by explicit times and the herald layer's driver.
-- `forge_spec.lua`, `bloom_spec.lua`, `gizmo_spec.lua`, `prism_spec.lua`, `howl_spec.lua` and `rift_spec.lua` do the same for
+- `forge_spec.lua`, `bloom_spec.lua`, `gizmo_spec.lua`, `prism_spec.lua`, `howl_spec.lua`, `rift_spec.lua` and `beacon_spec.lua` do the same for
   `themes/next/Forge.lua` (Races - Dwarf), `Bloom.lua` (Races - Night Elf), `Gizmo.lua` (Races - Gnome), `Prism.lua`
-  (Races - Draenei), `Howl.lua` (Races - Worgen) and `Rift.lua` (Races - Void Elf).
-- `forge_dump.lua`, `bloom_dump.lua`, `gizmo_dump.lua`, `prism_dump.lua`, `howl_dump.lua` and `rift_dump.lua` are not tests: they dump the quads an engine draws for its theme, for a storyboard.
+  (Races - Draenei), `Howl.lua` (Races - Worgen), `Rift.lua` (Races - Void Elf) and `Beacon.lua` (Races - Lightforged Draenei).
+- `forge_dump.lua`, `bloom_dump.lua`, `gizmo_dump.lua`, `prism_dump.lua`, `howl_dump.lua`, `rift_dump.lua` and `beacon_dump.lua` are not tests: they dump the quads an engine draws for its theme, for a storyboard.
 - `herald_hooks_spec.lua` builds BetterBags' real backpack and bank panels (its harness is a copy of BetterBags'
   `spec/next/theme_panel_spec.lua` setup) and loads every engine (`Herald.lua`, `Forge.lua`, `Bloom.lua`, `Gizmo.lua`,
-  `Prism.lua`, `Howl.lua`, `Rift.lua`) and `HeraldHooks.lua` the way the TOC does: every engine through the hooks.
+  `Prism.lua`, `Howl.lua`, `Rift.lua`, `Beacon.lua`) and `HeraldHooks.lua` the way the TOC does: every engine through the hooks.
 
 BetterBags' own checks of this addon's Next themes (every theme file in the TOC loaded, `Check` clean on every client,
 every theme drawn on open bags) are in BetterBags' `tools/next_theme_check/` (its README).

@@ -16,7 +16,8 @@ shattering into prismatic shards that get pulled up into a naaru-like light?) be
 
 A new theme, key `RacesDraenei` ("Races - Draenei"; the classic Sonata theme of that key is in another registry). Its
 engine is this addon's own, the fifth `HeraldHooks.lua` drives through `ns.PanelEngines` (TOC order: Herald, Forge,
-Bloom, Gizmo, Prism, then the hooks; next-themes-human.md §26 for the family's contract).
+Bloom, Gizmo, Prism, then Howl for Races - Worgen, next-themes-worgen.md §31, then the hooks; next-themes-human.md §26 for the
+family's contract).
 
 ### The look (`themes/next/Draenei.lua`, `tools/next_draenei.py`, `textures/next/Draenei/`)
 

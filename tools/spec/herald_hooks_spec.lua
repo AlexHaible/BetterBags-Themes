@@ -88,11 +88,11 @@ local SECTION_GRID = 2
 -- This addon's engine and hooks, loaded as its TOC loads them, once BetterBags' panels are.
 local ns = {}
 for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/Forge.lua", "themes/next/Bloom.lua",
-  "themes/next/Gizmo.lua", "themes/next/Prism.lua",
+  "themes/next/Gizmo.lua", "themes/next/Prism.lua", "themes/next/Howl.lua",
   "themes/next/HeraldHooks.lua" }) do
   assert(loadfile(THEMES .. file))("BetterBags-Themes", ns)
 end
-local herald, forge, bloom, gizmo, prism, hooks = ns.Herald, ns.Forge, ns.Bloom, ns.Gizmo, ns.Prism, ns.HeraldHooks
+local herald, forge, bloom, gizmo, prism, howl, hooks = ns.Herald, ns.Forge, ns.Bloom, ns.Gizmo, ns.Prism, ns.Howl, ns.HeraldHooks
 local nextPanel = addon:GetModule("NextPanel")
 
 describe("HeraldHooks on BetterBags Next's panels", function()
@@ -241,6 +241,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     bloom:Init()
     gizmo:Init()
     prism:Init()
+    howl:Init()
     for i = #modules, 1, -1 do ResetModuleStub(modules[i][1]) end
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
     FreshNextThemes()
@@ -901,7 +902,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     end)
 
     it("joins the engines the hooks drive, after the herald, as the TOC loads them", function()
-      assert.are.same({ herald, forge, bloom, gizmo, prism }, ns.PanelEngines)
+      assert.are.same({ herald, forge, bloom, gizmo, prism, howl }, ns.PanelEngines)
     end)
 
     it("forges the panel where it rests, unseen under the plate, and says it has shown at its Reveal's end", function()
@@ -1012,12 +1013,14 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.are.equal(herald.OnError, bloom.OnError)
       assert.are.equal(herald.OnError, gizmo.OnError)
       assert.are.equal(herald.OnError, prism.OnError)
+      assert.are.equal(herald.OnError, howl.OnError)
       hooks:UninstallFrom(nextPanel.proto)
       assert.is_nil(forge.OnError)
       assert.is_nil(herald.OnError)
       assert.is_nil(bloom.OnError)
       assert.is_nil(gizmo.OnError)
       assert.is_nil(prism.OnError)
+      assert.is_nil(howl.OnError)
       hooks:InstallOn(nextPanel.proto, tween)
       assert.is_function(forge.OnError)
       assert.is_function(bloom.OnError)
@@ -1315,6 +1318,107 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       local alpha = bag.frame:GetAlpha()
       assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
       step(0.15)
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      bag:Show(ctx())
+      assert.are.equal(0, lingering(), "given back as it opens again")
+    end)
+
+    it("mirrors on the bank", function()
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      step(0.3)
+      assert.is_true(begun[1].run.mirrored)
+    end)
+  end)
+  -- The Races - Worgen theme's engine (ns.Howl, Howl.lua) through the same hooks.
+  describe("out of the fog and torn to shreds (Panel.Howl)", function()
+    local HOWL = {
+      Open = {
+        Reveal = { 0.45, 0.85 },
+        Fog = { Texture = "Glow", Colors = { "Gold" }, Count = 8, Size = { 100, 160 }, Roll = { 0, 0.3 },
+          Part = { 0.4, 0.9 }, Reach = 100, Spread = 200, Stagger = 0.15 },
+        Moon = { Texture = "Glow", Size = 160, Down = 60, Lift = 30, Light = { 0, 0.25, 0.75, 1.0 } },
+      },
+      Close = {
+        Hide = 0.35, Vanish = { 0.24, 0.34 },
+        Claws = { Texture = "Glow", Count = 3, Gap = 40, Width = 16, Linger = { 0.38, 0.6 } },
+        Rakes = { { At = 0.08, Time = 0.1, Angle = -60 } },
+        Shreds = { Texture = "Glow", Length = 160, In = { 0.22, 0.32 }, Fall = { 0.36, 1.4 }, Push = 60,
+          Gravity = 900, Spin = 90, Stagger = 0.25 },
+      },
+    }
+    local begun
+
+    local function step(dt)
+      tween.driver:GetScript("OnUpdate")(tween.driver, dt)
+    end
+
+    local function lingering()
+      local n = 0
+      for _ in pairs(howl.living) do n = n + 1 end
+      return n
+    end
+
+    local function clear()
+      local d = howl:Layer().driver
+      for _ = 1, 80 do
+        local u = d:GetScript("OnUpdate")
+        if u == nil then return end
+        u(d, 0.05)
+      end
+    end
+
+    before_each(function()
+      howl:Init()
+      hooks.broken = false
+      hooks:InstallOn(nextPanel.proto, tween)
+      begun = {}
+      local begin = howl.Begin
+      override(howl, "Begin", function(self, panel, phase)
+        local run = begin(self, panel, phase)
+        table.insert(begun, { run = run, phase = phase })
+        return run
+      end)
+      apply({ Panel = { Howl = copy(HOWL) } })
+    end)
+
+    after_each(function()
+      howl:Init()
+      hooks.broken = false
+      backToDefault()
+    end)
+
+    it("brings the panel out of the fog where it rests and says it has shown at its Reveal's end", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.are.equal(0, bag.offset)
+      local t = 0
+      while not shownAt and t < 2 do
+        step(0.01)
+        t = t + 0.01
+      end
+      assert.are.equal("Open", begun[1].phase)
+      assert.is_true(math.abs(t - howl:OpenTime()) < 0.02, "at " .. t)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      clear()
+      assert.are.equal(0, lingering())
+    end)
+
+    it("tears it where it stands, hides it at Hide, the shreds falling on their own", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      local base = bag.offset
+      bag:Hide(ctx())
+      assert.are.equal("Close", begun[#begun].phase)
+      step(0.28)
+      assert.are.equal(base, bag.offset)
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
+      step(0.1)
       assert.is_false(bag.frame:IsShown())
       assert.are.equal(1, bag.frame:GetAlpha())
       assert.are.equal(1, lingering())

@@ -17,8 +17,8 @@ super creative here. go nuts."
 
 A new theme, key `RacesGnome` ("Races - Gnome"; the classic Sonata theme of that key is in another registry). Its
 engine is this addon's own, the fourth `HeraldHooks.lua` drives through `ns.PanelEngines` (TOC order: Herald, Forge,
-Bloom, Gizmo, then Prism for Races - Draenei, next-themes-draenei.md §30, then the hooks; next-themes-human.md §26
-for the family's contract).
+Bloom, Gizmo, then Prism for Races - Draenei, next-themes-draenei.md §30, and Howl for Races - Worgen, next-themes-worgen.md
+§31, then the hooks; next-themes-human.md §26 for the family's contract).
 
 ### The look (`themes/next/Gnome.lua`, `tools/next_gnome.py`, `textures/next/Gnome/`)
 

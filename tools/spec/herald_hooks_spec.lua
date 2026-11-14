@@ -88,11 +88,11 @@ local SECTION_GRID = 2
 -- This addon's engine and hooks, loaded as its TOC loads them, once BetterBags' panels are.
 local ns = {}
 for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/Forge.lua", "themes/next/Bloom.lua",
-  "themes/next/Gizmo.lua",
+  "themes/next/Gizmo.lua", "themes/next/Prism.lua",
   "themes/next/HeraldHooks.lua" }) do
   assert(loadfile(THEMES .. file))("BetterBags-Themes", ns)
 end
-local herald, forge, bloom, gizmo, hooks = ns.Herald, ns.Forge, ns.Bloom, ns.Gizmo, ns.HeraldHooks
+local herald, forge, bloom, gizmo, prism, hooks = ns.Herald, ns.Forge, ns.Bloom, ns.Gizmo, ns.Prism, ns.HeraldHooks
 local nextPanel = addon:GetModule("NextPanel")
 
 describe("HeraldHooks on BetterBags Next's panels", function()
@@ -240,6 +240,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     forge:Init()
     bloom:Init()
     gizmo:Init()
+    prism:Init()
     for i = #modules, 1, -1 do ResetModuleStub(modules[i][1]) end
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
     FreshNextThemes()
@@ -900,7 +901,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     end)
 
     it("joins the engines the hooks drive, after the herald, as the TOC loads them", function()
-      assert.are.same({ herald, forge, bloom, gizmo }, ns.PanelEngines)
+      assert.are.same({ herald, forge, bloom, gizmo, prism }, ns.PanelEngines)
     end)
 
     it("forges the panel where it rests, unseen under the plate, and says it has shown at its Reveal's end", function()
@@ -1010,11 +1011,13 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.are.equal(herald.OnError, forge.OnError)
       assert.are.equal(herald.OnError, bloom.OnError)
       assert.are.equal(herald.OnError, gizmo.OnError)
+      assert.are.equal(herald.OnError, prism.OnError)
       hooks:UninstallFrom(nextPanel.proto)
       assert.is_nil(forge.OnError)
       assert.is_nil(herald.OnError)
       assert.is_nil(bloom.OnError)
       assert.is_nil(gizmo.OnError)
+      assert.is_nil(prism.OnError)
       hooks:InstallOn(nextPanel.proto, tween)
       assert.is_function(forge.OnError)
       assert.is_function(bloom.OnError)
@@ -1210,6 +1213,108 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       local alpha = bag.frame:GetAlpha()
       assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
       step(0.12)
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      bag:Show(ctx())
+      assert.are.equal(0, lingering(), "given back as it opens again")
+    end)
+
+    it("mirrors on the bank", function()
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      step(0.3)
+      assert.is_true(begun[1].run.mirrored)
+    end)
+  end)
+  -- The Races - Draenei theme's engine (ns.Prism, Prism.lua) through the same hooks.
+  describe("crystal growing and shattering into the light (Panel.Prism)", function()
+    local PRISM = {
+      Open = {
+        Reveal = { 0.5, 0.85 },
+        Facets = { Texture = "Glow", Colors = { "Gold" }, Cells = 120, Wave = { 0, 0.4 }, Flash = 0.25, Hold = 0.4,
+          Away = { 0.55, 0.9 } },
+        Crystals = { Texture = "Glow", Count = 4, Length = { 60, 120 }, Width = { 16, 28 }, Born = { 0, 0.3 },
+          Grow = 0.25, Away = { 0.6, 0.92 } },
+        Chime = { Texture = "Glow", At = 0.5, From = 40, To = 300, Time = 0.4 },
+      },
+      Close = {
+        Hide = 0.25, Vanish = { 0.05, 0.22 },
+        Shards = { Texture = "Glow", Cells = 120, In = { 0, 0.2 }, Crack = { 0.25, 0.45 }, Drift = 20,
+          Pull = { 0.45, 1.3 }, Stagger = 0.4, Spin = 180 },
+        Naaru = { Texture = "Glow", Size = 140, Down = 120, Light = { 0.2, 0.5, 1.25, 1.6 } },
+      },
+    }
+    local begun
+
+    local function step(dt)
+      tween.driver:GetScript("OnUpdate")(tween.driver, dt)
+    end
+
+    local function lingering()
+      local n = 0
+      for _ in pairs(prism.living) do n = n + 1 end
+      return n
+    end
+
+    local function clear()
+      local d = prism:Layer().driver
+      for _ = 1, 80 do
+        local u = d:GetScript("OnUpdate")
+        if u == nil then return end
+        u(d, 0.05)
+      end
+    end
+
+    before_each(function()
+      prism:Init()
+      hooks.broken = false
+      hooks:InstallOn(nextPanel.proto, tween)
+      begun = {}
+      local begin = prism.Begin
+      override(prism, "Begin", function(self, panel, phase)
+        local run = begin(self, panel, phase)
+        table.insert(begun, { run = run, phase = phase })
+        return run
+      end)
+      apply({ Panel = { Prism = copy(PRISM) } })
+    end)
+
+    after_each(function()
+      prism:Init()
+      hooks.broken = false
+      backToDefault()
+    end)
+
+    it("grows the panel where it rests and says it has shown at its Reveal's end", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.are.equal(0, bag.offset)
+      local t = 0
+      while not shownAt and t < 2 do
+        step(0.01)
+        t = t + 0.01
+      end
+      assert.are.equal("Open", begun[1].phase)
+      assert.is_true(math.abs(t - prism:OpenTime()) < 0.02, "at " .. t)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      clear()
+      assert.are.equal(0, lingering())
+    end)
+
+    it("shatters it where it stands, hides it at Hide, the shards pulled into the light on their own", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      local base = bag.offset
+      bag:Hide(ctx())
+      assert.are.equal("Close", begun[#begun].phase)
+      step(0.12)
+      assert.are.equal(base, bag.offset)
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
+      step(0.15)
       assert.is_false(bag.frame:IsShown())
       assert.are.equal(1, bag.frame:GetAlpha())
       assert.are.equal(1, lingering())

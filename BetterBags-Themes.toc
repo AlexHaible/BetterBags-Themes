@@ -79,6 +79,7 @@ themes/next/Bloom.lua
 themes/next/Gizmo.lua
 themes/next/Prism.lua
 themes/next/Howl.lua
+themes/next/Rift.lua
 themes/next/HeraldHooks.lua
 themes/next/NightElf.lua
 themes/next/Human.lua
@@ -86,6 +87,7 @@ themes/next/Dwarf.lua
 themes/next/Gnome.lua
 themes/next/Draenei.lua
 themes/next/Worgen.lua
+themes/next/VoidElf.lua
 
 #@debug@
 ## Version: DEV

@@ -16,7 +16,7 @@ raking across the window and tearing it to shreds?) be super creative here. go n
 
 A new theme, key `RacesWorgen` ("Races - Worgen"; the classic Sonata theme of that key is in another registry). Its
 engine is this addon's own, the sixth `HeraldHooks.lua` drives through `ns.PanelEngines` (TOC order: Herald, Forge,
-Bloom, Gizmo, Prism, Howl, then the hooks; next-themes-human.md §26 for the family's contract).
+Bloom, Gizmo, Prism, Howl, then Rift for Races - Void Elf, next-themes-voidelf.md §32, then the hooks; next-themes-human.md §26 for the family's contract).
 
 ### The look (`themes/next/Worgen.lua`, `tools/next_worgen.py`, `textures/next/Worgen/`)
 

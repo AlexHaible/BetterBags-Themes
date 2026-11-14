@@ -4,10 +4,11 @@ local _, ns = ...
 -- this addon adds no code to BetterBags: ns.Herald (Herald.lua, Panel.Herald: a herald's banner and a castle's gate, the
 -- Races - Human theme), ns.Forge (Forge.lua, Panel.Forge: hammered out of molten metal, quenched and shut like a vault,
 -- the Races - Dwarf theme), ns.Bloom (Bloom.lua, Panel.Bloom: a moonlit bloom, a dissolve into fireflies and owl
--- feathers, the Races - Night Elf theme), ns.Gizmo (Gizmo.lua, Panel.Gizmo: assembled from gears and pistons, folded up
--- until it short-circuits, the Races - Gnome theme), ns.Prism (Prism.lua, Panel.Prism: grown out of crystal, shattered
--- into a naaru's light, the Races - Draenei theme) and ns.Howl (Howl.lua, Panel.Howl: out of the fog under a full moon,
--- torn to shreds by a worgen's claws, the Races - Worgen theme). Each engine joins ns.PanelEngines as the TOC loads it, and has the same
+-- feathers, the Races - Night Elf theme), ns.Gizmo (Gizmo.lua, Panel.Gizmo: assembled from gears and pistons, folded
+-- up until it short-circuits, the Races - Gnome theme), ns.Prism (Prism.lua, Panel.Prism: grown out of crystal,
+-- shattered into a naaru's light, the Races - Draenei theme), ns.Howl (Howl.lua, Panel.Howl: out of the fog under a
+-- full moon, torn to shreds by a worgen's claws, the Races - Worgen theme) and ns.Rift (Rift.lua, Panel.Rift: torn out
+-- of a void rift, swallowed by a black hole, the Races - Void Elf theme). Each engine joins ns.PanelEngines as the TOC loads it, and has the same
 -- contract (Opens, Closes, OpenTime, CloseTime, Begin, ReleasePanel, Init, OnError; a run's Unfold, Raise, Linger,
 -- Release); the first engine in that list whose theme part opens (or closes) takes the phase. Below, "the herald" is
 -- whichever engine it is.

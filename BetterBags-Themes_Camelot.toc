@@ -86,6 +86,7 @@ themes/next/Tide.lua
 themes/next/Scrap.lua
 themes/next/Brush.lua
 themes/next/Hatch.lua
+themes/next/Chisel.lua
 themes/next/HeraldHooks.lua
 themes/next/NightElf.lua
 themes/next/Human.lua
@@ -100,6 +101,7 @@ themes/next/KulTiran.lua
 themes/next/Mechagnome.lua
 themes/next/Pandaren.lua
 themes/next/Dracthyr.lua
+themes/next/Earthen.lua
 
 #@debug@
 ## Version: DEV

@@ -17,7 +17,7 @@ into magma that drips and pools away?) be super creative here. go nuts."
 
 A new theme, key `RacesDarkIronDwarf` ("Races - Dark Iron Dwarf"). Its engine is this addon's own, the ninth
 `HeraldHooks.lua` drives through `ns.PanelEngines` (TOC order: Herald, Forge, Bloom, Gizmo, Prism, Howl, Rift, Beacon,
-Magma, then Tide for Races - Kul Tiran, next-themes-kultiran.md §35, and Scrap for Races - Mechagnome, next-themes-mechagnome.md §36, and Brush for Races - Pandaren, next-themes-pandaren.md §37, and Hatch for Races - Dracthyr, next-themes-dracthyr.md §38, and Chisel for Races - Earthen, next-themes-earthen.md §39, then the hooks; next-themes-human.md §26 for the family's contract). The hooks needed no code change, only their
+Magma, then Tide for Races - Kul Tiran, next-themes-kultiran.md §35, and Scrap for Races - Mechagnome, next-themes-mechagnome.md §36, and Brush for Races - Pandaren, next-themes-pandaren.md §37, and Hatch for Races - Dracthyr, next-themes-dracthyr.md §38, and Chisel for Races - Earthen, next-themes-earthen.md §39, and Sunfire for Races - Blood Elf, next-themes-bloodelf.md §40, then the hooks; next-themes-human.md §26 for the family's contract). The hooks needed no code change, only their
 header comment.
 
 ### The look (`themes/next/DarkIron.lua`, `tools/next_darkiron.py`, `textures/next/DarkIron/`)

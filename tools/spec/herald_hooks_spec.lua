@@ -90,12 +90,13 @@ local ns = {}
 for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/Forge.lua", "themes/next/Bloom.lua",
   "themes/next/Gizmo.lua", "themes/next/Prism.lua", "themes/next/Howl.lua", "themes/next/Rift.lua",
   "themes/next/Beacon.lua", "themes/next/Magma.lua", "themes/next/Tide.lua", "themes/next/Scrap.lua",
-  "themes/next/Brush.lua", "themes/next/Hatch.lua", "themes/next/Chisel.lua", "themes/next/HeraldHooks.lua" }) do
+  "themes/next/Brush.lua", "themes/next/Hatch.lua", "themes/next/Chisel.lua", "themes/next/Sunfire.lua",
+  "themes/next/HeraldHooks.lua" }) do
   assert(loadfile(THEMES .. file))("BetterBags-Themes", ns)
 end
-local herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch, chisel, hooks = ns.Herald,
-  ns.Forge, ns.Bloom, ns.Gizmo, ns.Prism, ns.Howl, ns.Rift, ns.Beacon, ns.Magma, ns.Tide, ns.Scrap, ns.Brush,
-  ns.Hatch, ns.Chisel, ns.HeraldHooks
+local herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch, chisel, sunfire, hooks =
+  ns.Herald, ns.Forge, ns.Bloom, ns.Gizmo, ns.Prism, ns.Howl, ns.Rift, ns.Beacon, ns.Magma, ns.Tide, ns.Scrap,
+  ns.Brush, ns.Hatch, ns.Chisel, ns.Sunfire, ns.HeraldHooks
 local nextPanel = addon:GetModule("NextPanel")
 
 describe("HeraldHooks on BetterBags Next's panels", function()
@@ -253,6 +254,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     brush:Init()
     hatch:Init()
     chisel:Init()
+    sunfire:Init()
     for i = #modules, 1, -1 do ResetModuleStub(modules[i][1]) end
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
     FreshNextThemes()
@@ -913,7 +915,8 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     end)
 
     it("joins the engines the hooks drive, after the herald, as the TOC loads them", function()
-      assert.are.same({ herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch, chisel }, ns.PanelEngines)
+      assert.are.same({ herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch, chisel,
+        sunfire }, ns.PanelEngines)
     end)
 
     it("forges the panel where it rests, unseen under the plate, and says it has shown at its Reveal's end", function()
@@ -1033,6 +1036,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.are.equal(herald.OnError, brush.OnError)
       assert.are.equal(herald.OnError, hatch.OnError)
       assert.are.equal(herald.OnError, chisel.OnError)
+      assert.are.equal(herald.OnError, sunfire.OnError)
       hooks:UninstallFrom(nextPanel.proto)
       assert.is_nil(forge.OnError)
       assert.is_nil(herald.OnError)
@@ -1048,6 +1052,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.is_nil(brush.OnError)
       assert.is_nil(hatch.OnError)
       assert.is_nil(chisel.OnError)
+      assert.is_nil(sunfire.OnError)
       hooks:InstallOn(nextPanel.proto, tween)
       assert.is_function(forge.OnError)
       assert.is_function(bloom.OnError)
@@ -2258,6 +2263,111 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     end)
 
     it("crumbles it where it stands, hides it at Hide, the rockslide going on alone", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      local base = bag.offset
+      bag:Hide(ctx())
+      assert.are.equal("Close", begun[#begun].phase)
+      step(0.2)
+      assert.are.equal(base, bag.offset)
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
+      step(0.12)
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      bag:Show(ctx())
+      assert.are.equal(0, lingering(), "given back as it opens again")
+    end)
+
+    it("mirrors on the bank", function()
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      step(0.3)
+      assert.is_true(begun[1].run.mirrored)
+    end)
+  end)
+  -- The Races - Blood Elf theme's engine (ns.Sunfire, Sunfire.lua) through the same hooks.
+  describe("gilded in as a phoenix loops round it, burned into a radiance (Panel.Sunfire)", function()
+    local SUNFIRE = {
+      Open = {
+        Reveal = { 0.62, 0.84 }, Away = { 0.84, 0.94 },
+        Trace = { Texture = "Glow", Width = 6, Time = { 0.02, 0.3 } },
+        Phoenix = { Texture = "Glow", Frames = 1, Size = 60, Time = { 0.2, 0.6 }, Reach = 40 },
+        Burst = { Texture = "Glow", Size = 80, Time = { 0, 0.3 } },
+        Gild = { Texture = "Glow", Leaf = "Glow", Across = 2, Down = 2, Sweep = { 0.1, 0.3 }, Each = 0.2 },
+      },
+      Close = {
+        Hide = 0.3, Vanish = { 0.12, 0.28 },
+        Burn = { Texture = "Glow", In = { 0.04, 0.12 }, Time = { 0.28, 0.6 }, Columns = 4, Ragged = 10 },
+        Embers = { Texture = "Glow", Count = 6, Size = { 4, 6 }, Life = 0.5 },
+        Radiance = { Texture = "Glow", Size = 100, Time = { 0.28, 1.1 } },
+      },
+    }
+    local begun
+
+    local function step(dt)
+      tween.driver:GetScript("OnUpdate")(tween.driver, dt)
+    end
+
+    local function lingering()
+      local n = 0
+      for _ in pairs(sunfire.living) do n = n + 1 end
+      return n
+    end
+
+    local function clear()
+      local d = sunfire:Layer().driver
+      for _ = 1, 80 do
+        local u = d:GetScript("OnUpdate")
+        if u == nil then return end
+        u(d, 0.05)
+      end
+    end
+
+    before_each(function()
+      sunfire:Init()
+      hooks.broken = false
+      hooks:InstallOn(nextPanel.proto, tween)
+      begun = {}
+      local begin = sunfire.Begin
+      override(sunfire, "Begin", function(self, panel, phase)
+        local run = begin(self, panel, phase)
+        table.insert(begun, { run = run, phase = phase })
+        return run
+      end)
+      apply({ Panel = { Sunfire = copy(SUNFIRE) } })
+    end)
+
+    after_each(function()
+      sunfire:Init()
+      hooks.broken = false
+      backToDefault()
+    end)
+
+    it("finds nothing wrong with the test sunfire", function()
+      assert.are.same({}, sunfire:Check(SUNFIRE))
+    end)
+
+    it("sweeps the panel into place where it rests and says it has shown at its Reveal's end", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.are.equal(0, bag.offset)
+      local t = 0
+      while not shownAt and t < 2 do
+        step(0.01)
+        t = t + 0.01
+      end
+      assert.are.equal("Open", begun[1].phase)
+      assert.is_true(math.abs(t - sunfire:OpenTime()) < 0.02, "at " .. t)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      clear()
+      assert.are.equal(0, lingering())
+    end)
+
+    it("burns it where it stands, hides it at Hide, the embers going on alone", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       clear()
       local base = bag.offset

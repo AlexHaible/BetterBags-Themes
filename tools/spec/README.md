@@ -20,19 +20,20 @@ busted <this addon's folder>/tools/spec/beacon_spec.lua         # the beacon eng
 busted <this addon's folder>/tools/spec/magma_spec.lua          # the magma engine (themes/next/Magma.lua)
 busted <this addon's folder>/tools/spec/tide_spec.lua           # the tide engine (themes/next/Tide.lua)
 busted <this addon's folder>/tools/spec/scrap_spec.lua          # the scrap engine (themes/next/Scrap.lua)
+busted <this addon's folder>/tools/spec/brush_spec.lua          # the brush engine (themes/next/Brush.lua)
 ```
 
 On Windows from Git Bash, `cmd //c busted.bat <path>` in place of `busted <path>`.
 
 - `herald_spec.lua` loads BetterBags' `next/style.lua` and this addon's `themes/next/Herald.lua`, and draws runs over a
   fake panel with a seeded `Random`, by explicit times and the herald layer's driver.
-- `forge_spec.lua`, `bloom_spec.lua`, `gizmo_spec.lua`, `prism_spec.lua`, `howl_spec.lua`, `rift_spec.lua`, `beacon_spec.lua`, `magma_spec.lua`, `tide_spec.lua` and `scrap_spec.lua` do the same for
+- `forge_spec.lua`, `bloom_spec.lua`, `gizmo_spec.lua`, `prism_spec.lua`, `howl_spec.lua`, `rift_spec.lua`, `beacon_spec.lua`, `magma_spec.lua`, `tide_spec.lua`, `scrap_spec.lua` and `brush_spec.lua` do the same for
   `themes/next/Forge.lua` (Races - Dwarf), `Bloom.lua` (Races - Night Elf), `Gizmo.lua` (Races - Gnome), `Prism.lua`
-  (Races - Draenei), `Howl.lua` (Races - Worgen), `Rift.lua` (Races - Void Elf), `Beacon.lua` (Races - Lightforged Draenei), `Magma.lua` (Races - Dark Iron Dwarf), `Tide.lua` (Races - Kul Tiran) and `Scrap.lua` (Races - Mechagnome).
-- `forge_dump.lua`, `bloom_dump.lua`, `gizmo_dump.lua`, `prism_dump.lua`, `howl_dump.lua`, `rift_dump.lua`, `beacon_dump.lua`, `magma_dump.lua`, `tide_dump.lua` and `scrap_dump.lua` are not tests: they dump the quads an engine draws for its theme, for a storyboard.
+  (Races - Draenei), `Howl.lua` (Races - Worgen), `Rift.lua` (Races - Void Elf), `Beacon.lua` (Races - Lightforged Draenei), `Magma.lua` (Races - Dark Iron Dwarf), `Tide.lua` (Races - Kul Tiran), `Scrap.lua` (Races - Mechagnome) and `Brush.lua` (Races - Pandaren).
+- `forge_dump.lua`, `bloom_dump.lua`, `gizmo_dump.lua`, `prism_dump.lua`, `howl_dump.lua`, `rift_dump.lua`, `beacon_dump.lua`, `magma_dump.lua`, `tide_dump.lua`, `scrap_dump.lua` and `brush_dump.lua` are not tests: they dump the quads an engine draws for its theme, for a storyboard.
 - `herald_hooks_spec.lua` builds BetterBags' real backpack and bank panels (its harness is a copy of BetterBags'
   `spec/next/theme_panel_spec.lua` setup) and loads every engine (`Herald.lua`, `Forge.lua`, `Bloom.lua`, `Gizmo.lua`,
-  `Prism.lua`, `Howl.lua`, `Rift.lua`, `Beacon.lua`, `Magma.lua`, `Tide.lua`, `Scrap.lua`) and `HeraldHooks.lua` the way the TOC does: every engine through the hooks.
+  `Prism.lua`, `Howl.lua`, `Rift.lua`, `Beacon.lua`, `Magma.lua`, `Tide.lua`, `Scrap.lua`, `Brush.lua`) and `HeraldHooks.lua` the way the TOC does: every engine through the hooks.
 
 BetterBags' own checks of this addon's Next themes (every theme file in the TOC loaded, `Check` clean on every client,
 every theme drawn on open bags) are in BetterBags' `tools/next_theme_check/` (its README).

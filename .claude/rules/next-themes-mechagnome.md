@@ -18,7 +18,7 @@ little robot arms and fed into a scrap compactor?) be super creative here. go nu
 A new theme, key `RacesMechagnome` ("Races - Mechagnome"; the classic theme of the same key is Sonata's, a separate
 registry). Its engine is this addon's own, the eleventh `HeraldHooks.lua` drives through `ns.PanelEngines`. TOC order:
 Herald, Forge, Bloom, Gizmo, Prism, Howl, Rift, Beacon, Magma, Tide, Scrap, Brush (Races - Pandaren,
-next-themes-pandaren.md §37), then the hooks; next-themes-human.md §26 has
+next-themes-pandaren.md §37), Hatch (Races - Dracthyr, next-themes-dracthyr.md §38), then the hooks; next-themes-human.md §26 has
 the family's contract. The hooks needed no code change, only their header comment.
 
 ### The look (`themes/next/Mechagnome.lua`, `tools/next_mechagnome.py`, `textures/next/Mechagnome/`)

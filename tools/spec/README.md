@@ -24,6 +24,7 @@ busted <this addon's folder>/tools/spec/brush_spec.lua          # the brush engi
 busted <this addon's folder>/tools/spec/hatch_spec.lua          # the hatch engine (themes/next/Hatch.lua)
 busted <this addon's folder>/tools/spec/chisel_spec.lua         # the chisel engine (themes/next/Chisel.lua)
 busted <this addon's folder>/tools/spec/sunfire_spec.lua        # the sunfire engine (themes/next/Sunfire.lua)
+busted <this addon's folder>/tools/spec/wardrum_spec.lua        # the war drum engine (themes/next/Wardrum.lua)
 ```
 
 On Windows from Git Bash, `cmd //c busted.bat <path>` in place of `busted <path>`.
@@ -32,11 +33,11 @@ On Windows from Git Bash, `cmd //c busted.bat <path>` in place of `busted <path>
   fake panel with a seeded `Random`, by explicit times and the herald layer's driver.
 - `forge_spec.lua`, `bloom_spec.lua`, `gizmo_spec.lua`, `prism_spec.lua`, `howl_spec.lua`, `rift_spec.lua`, `beacon_spec.lua`, `magma_spec.lua`, `tide_spec.lua`, `scrap_spec.lua`, `brush_spec.lua`, `hatch_spec.lua`, `chisel_spec.lua` and `sunfire_spec.lua` do the same for
   `themes/next/Forge.lua` (Races - Dwarf), `Bloom.lua` (Races - Night Elf), `Gizmo.lua` (Races - Gnome), `Prism.lua`
-  (Races - Draenei), `Howl.lua` (Races - Worgen), `Rift.lua` (Races - Void Elf), `Beacon.lua` (Races - Lightforged Draenei), `Magma.lua` (Races - Dark Iron Dwarf), `Tide.lua` (Races - Kul Tiran), `Scrap.lua` (Races - Mechagnome), `Brush.lua` (Races - Pandaren), `Hatch.lua` (Races - Dracthyr), `Chisel.lua` (Races - Earthen) and `Sunfire.lua` (Races - Blood Elf).
+  (Races - Draenei), `Howl.lua` (Races - Worgen), `Rift.lua` (Races - Void Elf), `Beacon.lua` (Races - Lightforged Draenei), `Magma.lua` (Races - Dark Iron Dwarf), `Tide.lua` (Races - Kul Tiran), `Scrap.lua` (Races - Mechagnome), `Brush.lua` (Races - Pandaren), `Hatch.lua` (Races - Dracthyr), `Chisel.lua` (Races - Earthen), `Sunfire.lua` (Races - Blood Elf) and `Wardrum.lua` (Races - Orc).
 - `forge_dump.lua`, `bloom_dump.lua`, `gizmo_dump.lua`, `prism_dump.lua`, `howl_dump.lua`, `rift_dump.lua`, `beacon_dump.lua`, `magma_dump.lua`, `tide_dump.lua`, `scrap_dump.lua`, `brush_dump.lua`, `hatch_dump.lua`, `chisel_dump.lua` and `sunfire_dump.lua` are not tests: they dump the quads an engine draws for its theme, for a storyboard.
 - `herald_hooks_spec.lua` builds BetterBags' real backpack and bank panels (its harness is a copy of BetterBags'
   `spec/next/theme_panel_spec.lua` setup) and loads every engine (`Herald.lua`, `Forge.lua`, `Bloom.lua`, `Gizmo.lua`,
-  `Prism.lua`, `Howl.lua`, `Rift.lua`, `Beacon.lua`, `Magma.lua`, `Tide.lua`, `Scrap.lua`, `Brush.lua`, `Hatch.lua`, `Chisel.lua`, `Sunfire.lua`) and `HeraldHooks.lua` the way the TOC does: every engine through the hooks.
+  `Prism.lua`, `Howl.lua`, `Rift.lua`, `Beacon.lua`, `Magma.lua`, `Tide.lua`, `Scrap.lua`, `Brush.lua`, `Hatch.lua`, `Chisel.lua`, `Sunfire.lua`, `Wardrum.lua`) and `HeraldHooks.lua` the way the TOC does: every engine through the hooks.
 
 BetterBags' own checks of this addon's Next themes (every theme file in the TOC loaded, `Check` clean on every client,
 every theme drawn on open bags) are in BetterBags' `tools/next_theme_check/` (its README).

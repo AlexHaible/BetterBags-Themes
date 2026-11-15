@@ -11,18 +11,20 @@ local _, ns = ...
 -- of a void rift, swallowed by a black hole, the Races - Void Elf theme), ns.Beacon (Beacon.lua, Panel.Beacon:
 -- forged in gold under a beam of holy light, taken up a pillar of light, the Races - Lightforged Draenei theme),
 -- ns.Magma (Magma.lua, Panel.Magma: cooled out of flowing lava into cracked obsidian, melted back down into magma that
--- drips and pools away, the Races - Dark Iron Dwarf theme), ns.Tide (Tide.lua, Panel.Tide: a sail shaken out to the
--- wind, dragged under by a crashing wave, the Races - Kul Tiran theme), ns.Scrap (Scrap.lua, Panel.Scrap: booted up
--- under a holographic scan, taken apart by robot arms and fed into a scrap compactor, the Races - Mechagnome theme),
--- ns.Brush (Brush.lua, Panel.Brush: a handscroll unrolled and brushed in ink, scattered into cherry petals on the wind,
--- the Races - Pandaren theme), ns.Hatch (Hatch.lua, Panel.Hatch: hatched out of a cracking dragon egg, charred by
--- evoker flame into embers that scatter like scales, the Races - Dracthyr theme), ns.Chisel (Chisel.lua, Panel.Chisel:
--- carved out of a block of stone as titan runes light up, crumbled into a rockslide of gems and rubble, the Races -
--- Earthen theme) and ns.Sunfire (Sunfire.lua, Panel.Sunfire: gilded in as a phoenix loops round it, burned down in
--- phoenix fire into a sunwell's radiance, the Races - Blood Elf theme). Each engine joins ns.PanelEngines as the TOC
--- loads it, and has the same contract (Opens, Closes, OpenTime, CloseTime, Begin, ReleasePanel, Init, OnError; a run's
--- Unfold, Raise, Linger, Release); the first engine in that list whose theme part opens (or closes) takes the phase.
--- Below, "the herald" is whichever engine it is.
+-- drips and pools away, the Races - Dark Iron Dwarf theme), ns.Tide (Tide.lua, Panel.Tide: a sail shaken out to
+-- the wind, dragged under by a crashing wave, the Races - Kul Tiran theme), ns.Scrap (Scrap.lua, Panel.Scrap: booted
+-- up under a holographic scan, taken apart by robot arms and fed into a scrap compactor, the Races - Mechagnome theme),
+-- ns.Brush (Brush.lua, Panel.Brush: a handscroll unrolled and brushed in ink, scattered into cherry petals on the
+-- wind, the Races - Pandaren theme), ns.Hatch (Hatch.lua, Panel.Hatch: hatched out of a cracking dragon egg, charred
+-- by evoker flame into embers that scatter like scales, the Races - Dracthyr theme), ns.Chisel (Chisel.lua,
+-- Panel.Chisel: carved out of a block of stone as titan runes light up, crumbled into a rockslide of gems and rubble,
+-- the Races - Earthen theme), ns.Sunfire (Sunfire.lua, Panel.Sunfire: gilded in as a phoenix loops round it,
+-- burned down in phoenix fire into a sunwell's radiance, the Races - Blood Elf theme) and ns.Wardrum (Wardrum.lua,
+-- Panel.Wardrum: beaten into place by war drums as spikes slam out, cleaved in two by a giant axe, the Races - Orc
+-- theme). Each engine joins
+-- ns.PanelEngines as the TOC loads it, and has the same contract (Opens, Closes, OpenTime, CloseTime, Begin,
+-- ReleasePanel, Init, OnError; a run's Unfold, Raise, Linger, Release); the first engine in that list whose theme
+-- part opens (or closes) takes the phase. Below, "the herald" is whichever engine it is.
 -- BetterBags' panels all inherit from one prototype (NextPanel.proto, next/panel.lua: `nextPanel.proto =
 -- panelProto`), and every open and close goes through two of its methods, which it wraps:
 --   moveIn(from, to, duration, ease, delay): every way a panel comes in (Show, Enter for a chained bag) ends here, and

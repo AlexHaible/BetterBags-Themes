@@ -11,11 +11,12 @@ local _, ns = ...
 -- of a void rift, swallowed by a black hole, the Races - Void Elf theme), ns.Beacon (Beacon.lua, Panel.Beacon:
 -- forged in gold under a beam of holy light, taken up a pillar of light, the Races - Lightforged Draenei theme),
 -- ns.Magma (Magma.lua, Panel.Magma: cooled out of flowing lava into cracked obsidian, melted back down into magma that
--- drips and pools away, the Races - Dark Iron Dwarf theme) and ns.Tide (Tide.lua, Panel.Tide: a sail shaken out to the
--- wind, dragged under by a crashing wave, the Races - Kul Tiran theme). Each engine joins ns.PanelEngines as the TOC
--- loads it, and has the same contract (Opens, Closes, OpenTime, CloseTime, Begin, ReleasePanel, Init, OnError; a run's
--- Unfold, Raise, Linger, Release); the first engine in that list whose theme part opens (or closes) takes the phase.
--- Below, "the herald" is whichever engine it is.
+-- drips and pools away, the Races - Dark Iron Dwarf theme), ns.Tide (Tide.lua, Panel.Tide: a sail shaken out to the
+-- wind, dragged under by a crashing wave, the Races - Kul Tiran theme) and ns.Scrap (Scrap.lua, Panel.Scrap: booted up
+-- under a holographic scan, taken apart by robot arms and fed into a scrap compactor, the Races - Mechagnome theme).
+-- Each engine joins ns.PanelEngines as the TOC loads it, and has the same contract (Opens, Closes, OpenTime, CloseTime,
+-- Begin, ReleasePanel, Init, OnError; a run's Unfold, Raise, Linger, Release); the first engine in that list whose
+-- theme part opens (or closes) takes the phase. Below, "the herald" is whichever engine it is.
 -- BetterBags' panels all inherit from one prototype (NextPanel.proto, next/panel.lua: `nextPanel.proto =
 -- panelProto`), and every open and close goes through two of its methods, which it wraps:
 --   moveIn(from, to, duration, ease, delay): every way a panel comes in (Show, Enter for a chained bag) ends here, and

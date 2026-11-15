@@ -89,11 +89,12 @@ local SECTION_GRID = 2
 local ns = {}
 for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/Forge.lua", "themes/next/Bloom.lua",
   "themes/next/Gizmo.lua", "themes/next/Prism.lua", "themes/next/Howl.lua", "themes/next/Rift.lua",
-  "themes/next/Beacon.lua", "themes/next/Magma.lua", "themes/next/Tide.lua", "themes/next/HeraldHooks.lua" }) do
+  "themes/next/Beacon.lua", "themes/next/Magma.lua", "themes/next/Tide.lua", "themes/next/Scrap.lua",
+  "themes/next/HeraldHooks.lua" }) do
   assert(loadfile(THEMES .. file))("BetterBags-Themes", ns)
 end
-local herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, hooks = ns.Herald, ns.Forge, ns.Bloom,
-  ns.Gizmo, ns.Prism, ns.Howl, ns.Rift, ns.Beacon, ns.Magma, ns.Tide, ns.HeraldHooks
+local herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, hooks = ns.Herald, ns.Forge, ns.Bloom,
+  ns.Gizmo, ns.Prism, ns.Howl, ns.Rift, ns.Beacon, ns.Magma, ns.Tide, ns.Scrap, ns.HeraldHooks
 local nextPanel = addon:GetModule("NextPanel")
 
 describe("HeraldHooks on BetterBags Next's panels", function()
@@ -247,6 +248,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     beacon:Init()
     magma:Init()
     tide:Init()
+    scrap:Init()
     for i = #modules, 1, -1 do ResetModuleStub(modules[i][1]) end
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
     FreshNextThemes()
@@ -907,7 +909,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     end)
 
     it("joins the engines the hooks drive, after the herald, as the TOC loads them", function()
-      assert.are.same({ herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide }, ns.PanelEngines)
+      assert.are.same({ herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap }, ns.PanelEngines)
     end)
 
     it("forges the panel where it rests, unseen under the plate, and says it has shown at its Reveal's end", function()
@@ -1023,6 +1025,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.are.equal(herald.OnError, beacon.OnError)
       assert.are.equal(herald.OnError, magma.OnError)
       assert.are.equal(herald.OnError, tide.OnError)
+      assert.are.equal(herald.OnError, scrap.OnError)
       hooks:UninstallFrom(nextPanel.proto)
       assert.is_nil(forge.OnError)
       assert.is_nil(herald.OnError)
@@ -1034,6 +1037,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.is_nil(beacon.OnError)
       assert.is_nil(magma.OnError)
       assert.is_nil(tide.OnError)
+      assert.is_nil(scrap.OnError)
       hooks:InstallOn(nextPanel.proto, tween)
       assert.is_function(forge.OnError)
       assert.is_function(bloom.OnError)
@@ -1822,6 +1826,113 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     end)
 
     it("drags it under where it stands, hides it at Hide, the sea draining on its own", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      local base = bag.offset
+      bag:Hide(ctx())
+      assert.are.equal("Close", begun[#begun].phase)
+      step(0.2)
+      assert.are.equal(base, bag.offset)
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
+      step(0.12)
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      bag:Show(ctx())
+      assert.are.equal(0, lingering(), "given back as it opens again")
+    end)
+
+    it("mirrors on the bank", function()
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      step(0.3)
+      assert.is_true(begun[1].run.mirrored)
+    end)
+  end)
+
+  -- The Races - Mechagnome theme's engine (ns.Scrap, Scrap.lua) through the same hooks.
+  describe("booted under a scan and fed into a scrap compactor (Panel.Scrap)", function()
+    local SCRAP = {
+      Open = {
+        Reveal = { 0.6, 0.85 }, Away = { 0.85, 0.95 },
+        Scan = { Texture = "Glow", Height = 30, Sweep = { 0.05, 0.3 } },
+        Holo = { Texture = "Glow", Tile = 100 },
+        Hud = { Texture = "Glow", Size = 20, Time = { 0.05, 0.3 } },
+      },
+      Close = {
+        Hide = 0.3, Vanish = { 0.12, 0.28 }, Away = { 1.3, 1.5 },
+        Plates = { Texture = "Glow", Across = 2, Down = 2, In = { 0.04, 0.12 } },
+        Arms = { Texture = "Glow", Claw = "Glow", Rail = "Glow", RailWidth = 16, Width = 8, ClawSize = 20, Count = 2,
+          In = { 0.1, 0.3 }, Take = { 0.3, 0.9 }, Each = 0.2, Reach = 0.4, Grab = 0.2, Carry = 0.3, Fall = 0.2 },
+        Compactor = { Texture = "Glow", Height = 40, Jaw = "Glow", JawWidth = 12, Crush = { 1.1, 1.3 }, Strokes = 2,
+          Cube = "Glow", CubeSize = 30, Eject = { 1.3, 1.5 } },
+      },
+    }
+    local begun
+
+    local function step(dt)
+      tween.driver:GetScript("OnUpdate")(tween.driver, dt)
+    end
+
+    local function lingering()
+      local n = 0
+      for _ in pairs(scrap.living) do n = n + 1 end
+      return n
+    end
+
+    local function clear()
+      local d = scrap:Layer().driver
+      for _ = 1, 80 do
+        local u = d:GetScript("OnUpdate")
+        if u == nil then return end
+        u(d, 0.05)
+      end
+    end
+
+    before_each(function()
+      scrap:Init()
+      hooks.broken = false
+      hooks:InstallOn(nextPanel.proto, tween)
+      begun = {}
+      local begin = scrap.Begin
+      override(scrap, "Begin", function(self, panel, phase)
+        local run = begin(self, panel, phase)
+        table.insert(begun, { run = run, phase = phase })
+        return run
+      end)
+      apply({ Panel = { Scrap = copy(SCRAP) } })
+    end)
+
+    after_each(function()
+      scrap:Init()
+      hooks.broken = false
+      backToDefault()
+    end)
+
+    it("finds nothing wrong with the test scrap", function()
+      assert.are.same({}, scrap:Check(SCRAP))
+    end)
+
+    it("boots the panel where it rests and says it has shown at its Reveal's end", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.are.equal(0, bag.offset)
+      local t = 0
+      while not shownAt and t < 2 do
+        step(0.01)
+        t = t + 0.01
+      end
+      assert.are.equal("Open", begun[1].phase)
+      assert.is_true(math.abs(t - scrap:OpenTime()) < 0.02, "at " .. t)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      clear()
+      assert.are.equal(0, lingering())
+    end)
+
+    it("takes it apart where it stands, hides it at Hide, the machinery going on alone", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       clear()
       local base = bag.offset

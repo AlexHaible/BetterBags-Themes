@@ -9,12 +9,13 @@ local _, ns = ...
 -- shattered into a naaru's light, the Races - Draenei theme), ns.Howl (Howl.lua, Panel.Howl: out of the fog under a
 -- full moon, torn to shreds by a worgen's claws, the Races - Worgen theme), ns.Rift (Rift.lua, Panel.Rift: torn out
 -- of a void rift, swallowed by a black hole, the Races - Void Elf theme), ns.Beacon (Beacon.lua, Panel.Beacon:
--- forged in gold under a beam of holy light, taken up a pillar of light, the Races - Lightforged Draenei theme) and
+-- forged in gold under a beam of holy light, taken up a pillar of light, the Races - Lightforged Draenei theme),
 -- ns.Magma (Magma.lua, Panel.Magma: cooled out of flowing lava into cracked obsidian, melted back down into magma that
--- drips and pools away, the Races - Dark Iron Dwarf theme). Each engine joins ns.PanelEngines as the TOC loads it, and has the same
--- contract (Opens, Closes, OpenTime, CloseTime, Begin, ReleasePanel, Init, OnError; a run's Unfold, Raise, Linger,
--- Release); the first engine in that list whose theme part opens (or closes) takes the phase. Below, "the herald" is
--- whichever engine it is.
+-- drips and pools away, the Races - Dark Iron Dwarf theme) and ns.Tide (Tide.lua, Panel.Tide: a sail shaken out to the
+-- wind, dragged under by a crashing wave, the Races - Kul Tiran theme). Each engine joins ns.PanelEngines as the TOC
+-- loads it, and has the same contract (Opens, Closes, OpenTime, CloseTime, Begin, ReleasePanel, Init, OnError; a run's
+-- Unfold, Raise, Linger, Release); the first engine in that list whose theme part opens (or closes) takes the phase.
+-- Below, "the herald" is whichever engine it is.
 -- BetterBags' panels all inherit from one prototype (NextPanel.proto, next/panel.lua: `nextPanel.proto =
 -- panelProto`), and every open and close goes through two of its methods, which it wraps:
 --   moveIn(from, to, duration, ease, delay): every way a panel comes in (Show, Enter for a chained bag) ends here, and

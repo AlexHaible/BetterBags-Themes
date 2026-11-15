@@ -82,6 +82,7 @@ themes/next/Howl.lua
 themes/next/Rift.lua
 themes/next/Beacon.lua
 themes/next/Magma.lua
+themes/next/Tide.lua
 themes/next/HeraldHooks.lua
 themes/next/NightElf.lua
 themes/next/Human.lua
@@ -92,6 +93,7 @@ themes/next/Worgen.lua
 themes/next/VoidElf.lua
 themes/next/Lightforged.lua
 themes/next/DarkIron.lua
+themes/next/KulTiran.lua
 
 #@debug@
 ## Version: DEV

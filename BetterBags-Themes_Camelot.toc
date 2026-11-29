@@ -97,6 +97,7 @@ themes/next/Siphon.lua
 themes/next/Avalanche.lua
 themes/next/Hunt.lua
 themes/next/Soar.lua
+themes/next/Caravan.lua
 themes/next/HeraldHooks.lua
 themes/next/NightElf.lua
 themes/next/Human.lua
@@ -122,6 +123,7 @@ themes/next/Nightborne.lua
 themes/next/Highmountain.lua
 themes/next/Maghar.lua
 themes/next/Zandalari.lua
+themes/next/Vulpera.lua
 
 #@debug@
 ## Version: DEV

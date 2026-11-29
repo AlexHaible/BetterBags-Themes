@@ -25,7 +25,7 @@ opens, and separately the first whose part closes (`HeraldHooks.lua` `wants(phas
 and close with another:
 - **Open:** a new engine, `themes/next/Expose.lua` (`ns.Expose`, `Panel.Expose`, layer level 67, open only:
   `Expose:Closes()` is always false). TOC order: ... Glaze, Genie, Expose, Gilt (Art Deco,
-  next-themes-artdeco.md §55), then the hooks.
+  next-themes-artdeco.md §55), Zephyr (Races - High Order Skyborne, next-themes-highorderskyborne.md §56), then the hooks.
 - **Close:** Genie (§53), with `Panel.Genie` holding only `Close`. Genie gained two things for it: it runs close-only
   (`Opens()` false with no Open; Check accepts it), and an optional `Close.Trail`. MacOS - Light sets no Trail and draws
   exactly what it drew (a test compares every texture with and without it).

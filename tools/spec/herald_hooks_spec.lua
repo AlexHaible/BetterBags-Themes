@@ -91,13 +91,13 @@ for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/Forge.lua", "them
   "themes/next/Gizmo.lua", "themes/next/Prism.lua", "themes/next/Howl.lua", "themes/next/Rift.lua",
   "themes/next/Beacon.lua", "themes/next/Magma.lua", "themes/next/Tide.lua", "themes/next/Scrap.lua",
   "themes/next/Brush.lua", "themes/next/Hatch.lua", "themes/next/Chisel.lua", "themes/next/Sunfire.lua",
-  "themes/next/Wardrum.lua", "themes/next/Grave.lua", "themes/next/Stampede.lua", "themes/next/Hex.lua", "themes/next/Jackpot.lua", "themes/next/Siphon.lua", "themes/next/Avalanche.lua", "themes/next/Hunt.lua", "themes/next/Soar.lua", "themes/next/Caravan.lua", "themes/next/Tangle.lua", "themes/next/Glaze.lua", "themes/next/Genie.lua", "themes/next/Expose.lua", "themes/next/Gilt.lua", "themes/next/HeraldHooks.lua" }) do
+  "themes/next/Wardrum.lua", "themes/next/Grave.lua", "themes/next/Stampede.lua", "themes/next/Hex.lua", "themes/next/Jackpot.lua", "themes/next/Siphon.lua", "themes/next/Avalanche.lua", "themes/next/Hunt.lua", "themes/next/Soar.lua", "themes/next/Caravan.lua", "themes/next/Tangle.lua", "themes/next/Glaze.lua", "themes/next/Genie.lua", "themes/next/Expose.lua", "themes/next/Gilt.lua", "themes/next/Zephyr.lua", "themes/next/HeraldHooks.lua" }) do
   assert(loadfile(THEMES .. file))("BetterBags-Themes", ns)
 end
 local herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch, chisel, sunfire, wardrum,
-  grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar, caravan, tangle, glaze, genie, expose, gilt, hooks =
+  grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar, caravan, tangle, glaze, genie, expose, gilt, zephyr, hooks =
   ns.Herald, ns.Forge, ns.Bloom, ns.Gizmo, ns.Prism, ns.Howl, ns.Rift, ns.Beacon, ns.Magma, ns.Tide, ns.Scrap,
-  ns.Brush, ns.Hatch, ns.Chisel, ns.Sunfire, ns.Wardrum, ns.Grave, ns.Stampede, ns.Hex, ns.Jackpot, ns.Siphon, ns.Avalanche, ns.Hunt, ns.Soar, ns.Caravan, ns.Tangle, ns.Glaze, ns.Genie, ns.Expose, ns.Gilt, ns.HeraldHooks
+  ns.Brush, ns.Hatch, ns.Chisel, ns.Sunfire, ns.Wardrum, ns.Grave, ns.Stampede, ns.Hex, ns.Jackpot, ns.Siphon, ns.Avalanche, ns.Hunt, ns.Soar, ns.Caravan, ns.Tangle, ns.Glaze, ns.Genie, ns.Expose, ns.Gilt, ns.Zephyr, ns.HeraldHooks
 local nextPanel = addon:GetModule("NextPanel")
 
 describe("HeraldHooks on BetterBags Next's panels", function()
@@ -271,6 +271,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     genie:Init()
     expose:Init()
     gilt:Init()
+    zephyr:Init()
     for i = #modules, 1, -1 do ResetModuleStub(modules[i][1]) end
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
     FreshNextThemes()
@@ -932,7 +933,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
 
     it("joins the engines the hooks drive, after the herald, as the TOC loads them", function()
       assert.are.same({ herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch,
-        chisel, sunfire, wardrum, grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar, caravan, tangle, glaze, genie, expose, gilt }, ns.PanelEngines)
+        chisel, sunfire, wardrum, grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar, caravan, tangle, glaze, genie, expose, gilt, zephyr }, ns.PanelEngines)
     end)
 
     it("forges the panel where it rests, unseen under the plate, and says it has shown at its Reveal's end", function()
@@ -1068,6 +1069,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.are.equal(herald.OnError, genie.OnError)
       assert.are.equal(herald.OnError, expose.OnError)
       assert.are.equal(herald.OnError, gilt.OnError)
+      assert.are.equal(herald.OnError, zephyr.OnError)
       hooks:UninstallFrom(nextPanel.proto)
       assert.is_nil(forge.OnError)
       assert.is_nil(herald.OnError)
@@ -1099,6 +1101,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.is_nil(genie.OnError)
       assert.is_nil(expose.OnError)
       assert.is_nil(gilt.OnError)
+      assert.is_nil(zephyr.OnError)
       hooks:InstallOn(nextPanel.proto, tween)
       assert.is_function(forge.OnError)
       assert.is_function(bloom.OnError)
@@ -4280,6 +4283,162 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     it("gives the close's run back when the bag opens again mid-close, and opens it", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       clear(gilt)
+      bag:Hide(ctx())
+      step(0.1)
+      local close = begun[#begun]
+      assert.are.equal("Close", close.phase)
+      bag:Show(ctx())
+      assert.is_true(close.run.released)
+      step(0.3)
+      assert.are.equal("Open", begun[#begun].phase)
+    end)
+  end)
+
+  -- The Races - High Order Skyborne theme's engine (ns.Zephyr, Zephyr.lua) through the same hooks: it takes both phases.
+  describe("The Races - High Order Skyborne theme's engine: the Descent and the Ascension (Panel.Zephyr)",
+    function()
+    -- Races - High Order Skyborne's own numbers (themes/next/HighOrderSkyborne.lua), every art name drawn from Default's Glow and every colour
+    -- White, as the MacOS - Dark block's are.
+    local SKY
+    assert(loadfile(THEMES .. "themes/next/HighOrderSkyborne.lua"))("BetterBags-Themes",
+      { NEXT_TEXTURES = "ART\\", FONTS = "FONTS\\", RegisterNextTheme = function(t) SKY = t end })
+    local function plain(t)
+      local out = {}
+      for k, v in pairs(t) do
+        if k == "Textures" and type(v) == "table" then
+          local names = {}
+          for i = 1, #v do names[i] = "Glow" end
+          out[k] = names
+        elseif type(v) == "table" then
+          out[k] = plain(v)
+        elseif (k == "Color" or k == "Light") and type(v) == "string" then
+          out[k] = "White"
+        elseif type(v) == "string" and v:find("^HighOrderSkyborne") then
+          out[k] = "Glow"
+        else
+          out[k] = v
+        end
+      end
+      return out
+    end
+    local ZEPHYR = plain(SKY.Panel.Zephyr)
+    local begun
+
+    local function step(dt)
+      tween.driver:GetScript("OnUpdate")(tween.driver, dt)
+    end
+
+    local function lingering(engine)
+      local n = 0
+      for _ in pairs(engine.living) do n = n + 1 end
+      return n
+    end
+
+    local function clear(engine)
+      local d = engine:Layer().driver
+      for _ = 1, 80 do
+        local u = d:GetScript("OnUpdate")
+        if u == nil then return end
+        u(d, 0.05)
+      end
+    end
+
+    before_each(function()
+      zephyr:Init()
+      hooks.broken = false
+      hooks:InstallOn(nextPanel.proto, tween)
+      begun = {}
+      local begin = zephyr.Begin
+      override(zephyr, "Begin", function(self, panel, phase)
+        local run = begin(self, panel, phase)
+        table.insert(begun, { run = run, phase = phase })
+        return run
+      end)
+      apply({ Panel = { Zephyr = copy(ZEPHYR) } })
+    end)
+
+    after_each(function()
+      zephyr:Init()
+      hooks.broken = false
+      backToDefault()
+    end)
+
+    it("finds nothing wrong with the test numbers: Zephyr opens and closes", function()
+      assert.are.same({}, zephyr:Check(ZEPHYR))
+      assert.is_true(zephyr:Opens())
+      assert.is_true(zephyr:Closes())
+    end)
+
+    it("opens where it rests and says it has shown at its Reveal's end, the run lingering then clearing", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.are.equal(0, bag.offset)
+      local t = 0
+      while not shownAt and t < 2 do
+        step(0.01)
+        t = t + 0.01
+      end
+      assert.are.equal(1, #begun)
+      assert.are.equal("Open", begun[1].phase)
+      assert.is_true(math.abs(t - zephyr:OpenTime()) < 0.02, "at " .. t)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering(zephyr))
+      clear(zephyr)
+      assert.are.equal(0, lingering(zephyr))
+    end)
+
+    it("closes where it stands, hides it at Hide, the wings and light lingering then clearing", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear(zephyr)
+      local base = bag.offset
+      begun = {}
+      bag:Hide(ctx())
+      assert.are.equal("Close", begun[1].phase)
+      local hide = ZEPHYR.Close.Hide
+      step(hide - 0.07)
+      assert.are.equal(base, bag.offset)
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
+      step(0.12)
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering(zephyr))
+      clear(zephyr)
+      assert.are.equal(0, lingering(zephyr))
+    end)
+
+    it("gives the open's lingering run back when the bag closes at once, and closes", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      assert.are.equal(1, lingering(zephyr))
+      local open = begun[1].run
+      bag:Hide(ctx())
+      assert.is_true(open.released)
+      assert.are.equal("Close", begun[#begun].phase)
+      assert.are.equal(0, lingering(zephyr))
+      step(ZEPHYR.Close.Hide + 0.05)
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering(zephyr))
+      clear(zephyr)
+      assert.are.equal(0, lingering(zephyr))
+    end)
+
+    it("mirrors both on the bank", function()
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      step(0.3)
+      assert.are.equal("Open", begun[1].phase)
+      assert.is_true(begun[1].run.mirrored)
+      step(1)
+      bank:Hide(ctx())
+      assert.are.equal("Close", begun[#begun].phase)
+      assert.is_true(begun[#begun].run.mirrored)
+    end)
+
+    it("gives the close's run back when the bag opens again mid-close, and opens it", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear(zephyr)
       bag:Hide(ctx())
       step(0.1)
       local close = begun[#begun]

@@ -19,7 +19,7 @@ back into a stack of windows?) be super creative here. go nuts."
 A new Next theme, key `AeroGlass` ("Aero Glass", not a race: no "Races - " prefix). The classic theme
 `themes/AeroGlass.lua` (Sonata key `WinAeroGlass`, also "Aero Glass") is a separate registry. Its engine is this addon's
 own, the twenty-seventh `HeraldHooks.lua` drives through `ns.PanelEngines` (layer level 63). TOC order: ... Caravan,
-Tangle, Glaze, Genie (MacOS - Light, next-themes-macoslight.md §53), Expose (MacOS - Dark, next-themes-macosdark.md §54), Gilt (Art Deco, next-themes-artdeco.md §55), then the hooks; `themes/next/AeroGlass.lua` after `Haranir.lua`, in both TOCs. next-themes-human.md §26
+Tangle, Glaze, Genie (MacOS - Light, next-themes-macoslight.md §53), Expose (MacOS - Dark, next-themes-macosdark.md §54), Gilt (Art Deco, next-themes-artdeco.md §55), Zephyr (Races - High Order Skyborne, next-themes-highorderskyborne.md §56), then the hooks; `themes/next/AeroGlass.lua` after `Haranir.lua`, in both TOCs. next-themes-human.md §26
 has the family's contract. The hooks needed no code change, only their header comment. The engine is named Glaze, not
 Pane (a substring of Panel, which the wiring scripts' plain-text replaces would hit) and not Cascade (a word in many
 theme comments). It was built after Haranir (§51) with every finding of its reviews as a requirement.

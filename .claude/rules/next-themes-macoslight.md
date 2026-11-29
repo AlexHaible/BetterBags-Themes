@@ -17,7 +17,7 @@ bounce, and close is the genie effect sucking the window down into a dock?) be s
 
 A new Next theme, key `MacOSLight` ("MacOS - Light", not a race). The classic theme `themes/MacOSLight.lua` (Sonata,
 same key and name) is a separate registry. Its engine is this addon's own, the twenty-eighth `HeraldHooks.lua` drives
-through `ns.PanelEngines` (layer level 65). TOC order: ... Tangle, Glaze, Genie, Expose (MacOS - Dark, next-themes-macosdark.md §54), Gilt (Art Deco, next-themes-artdeco.md §55), then the hooks;
+through `ns.PanelEngines` (layer level 65). TOC order: ... Tangle, Glaze, Genie, Expose (MacOS - Dark, next-themes-macosdark.md §54), Gilt (Art Deco, next-themes-artdeco.md §55), Zephyr (Races - High Order Skyborne, next-themes-highorderskyborne.md §56), then the hooks;
 `themes/next/MacOSLight.lua` after `AeroGlass.lua`, in both TOCs. next-themes-human.md §26 has the family's contract;
 the hooks needed only their header comment. It was built after Aero Glass (§52) with every finding of its reviews as a
 requirement.

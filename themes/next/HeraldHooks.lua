@@ -41,8 +41,10 @@ local _, ns = ...
 -- launched from a Dock with a bounce and sprung open, sucked back down into the Dock by the genie effect, the
 -- MacOS - Light theme; the MacOS - Dark theme's close, with a glow trail), ns.Expose (Expose.lua, Panel.Expose, an open
 -- only: the window rising into focus out of a dark blur as Mission Control spreads the other windows, the MacOS - Dark
--- theme) and ns.Gilt (Gilt.lua, Panel.Gilt: gold sunburst rays fanning out as the bag steps up like a ziggurat into a
+-- theme), ns.Gilt (Gilt.lua, Panel.Gilt: gold sunburst rays fanning out as the bag steps up like a ziggurat into a
 -- skyscraper crown, gilded elevator doors gliding shut and the car sinking away in champagne bubbles, the Art Deco
+-- theme) and ns.Zephyr (Zephyr.lua, Panel.Zephyr: descending through parting clouds as sigils lock into place in
+-- formation, folded into ceremonial wings and ascending in a column of light and wind, the Races - High Order Skyborne
 -- theme). Each engine joins
 -- ns.PanelEngines as the TOC loads it, and has the same contract (Opens, Closes, OpenTime, CloseTime, Begin,
 -- ReleasePanel, Init, OnError; a run's Unfold, Raise, Linger, Release); the first engine in that list whose theme

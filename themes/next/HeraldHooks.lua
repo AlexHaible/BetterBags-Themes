@@ -37,9 +37,11 @@ local _, ns = ...
 -- flicks out of frame, the Races - Vulpera theme), ns.Tangle (Tangle.lua, Panel.Tangle: woven together by roots and
 -- vines among bioluminescent spores, rotted back into the soil and hauled underground by roots, the Races - Haranir
 -- theme), ns.Glaze (Glaze.lua, Panel.Glaze: zoomed up from a glass taskbar with a glint sweeping across, tilted in 3D
--- and slid back into a cascading stack of glass windows, the Aero Glass theme) and ns.Genie (Genie.lua, Panel.Genie:
+-- and slid back into a cascading stack of glass windows, the Aero Glass theme), ns.Genie (Genie.lua, Panel.Genie:
 -- launched from a Dock with a bounce and sprung open, sucked back down into the Dock by the genie effect, the
--- MacOS - Light theme). Each engine joins
+-- MacOS - Light theme; the MacOS - Dark theme's close, with a glow trail) and ns.Expose (Expose.lua, Panel.Expose, an
+-- open only: the window rising into focus out of a dark blur as Mission Control spreads the other windows, the
+-- MacOS - Dark theme). Each engine joins
 -- ns.PanelEngines as the TOC loads it, and has the same contract (Opens, Closes, OpenTime, CloseTime, Begin,
 -- ReleasePanel, Init, OnError; a run's Unfold, Raise, Linger, Release); the first engine in that list whose theme
 -- part opens (or closes) takes the phase. Below, "the herald" is whichever engine it is.

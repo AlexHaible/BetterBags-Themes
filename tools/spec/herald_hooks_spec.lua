@@ -91,13 +91,13 @@ for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/Forge.lua", "them
   "themes/next/Gizmo.lua", "themes/next/Prism.lua", "themes/next/Howl.lua", "themes/next/Rift.lua",
   "themes/next/Beacon.lua", "themes/next/Magma.lua", "themes/next/Tide.lua", "themes/next/Scrap.lua",
   "themes/next/Brush.lua", "themes/next/Hatch.lua", "themes/next/Chisel.lua", "themes/next/Sunfire.lua",
-  "themes/next/Wardrum.lua", "themes/next/Grave.lua", "themes/next/Stampede.lua", "themes/next/Hex.lua", "themes/next/Jackpot.lua", "themes/next/Siphon.lua", "themes/next/Avalanche.lua", "themes/next/Hunt.lua", "themes/next/Soar.lua", "themes/next/Caravan.lua", "themes/next/Tangle.lua", "themes/next/Glaze.lua", "themes/next/Genie.lua", "themes/next/HeraldHooks.lua" }) do
+  "themes/next/Wardrum.lua", "themes/next/Grave.lua", "themes/next/Stampede.lua", "themes/next/Hex.lua", "themes/next/Jackpot.lua", "themes/next/Siphon.lua", "themes/next/Avalanche.lua", "themes/next/Hunt.lua", "themes/next/Soar.lua", "themes/next/Caravan.lua", "themes/next/Tangle.lua", "themes/next/Glaze.lua", "themes/next/Genie.lua", "themes/next/Expose.lua", "themes/next/HeraldHooks.lua" }) do
   assert(loadfile(THEMES .. file))("BetterBags-Themes", ns)
 end
 local herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch, chisel, sunfire, wardrum,
-  grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar, caravan, tangle, glaze, genie, hooks =
+  grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar, caravan, tangle, glaze, genie, expose, hooks =
   ns.Herald, ns.Forge, ns.Bloom, ns.Gizmo, ns.Prism, ns.Howl, ns.Rift, ns.Beacon, ns.Magma, ns.Tide, ns.Scrap,
-  ns.Brush, ns.Hatch, ns.Chisel, ns.Sunfire, ns.Wardrum, ns.Grave, ns.Stampede, ns.Hex, ns.Jackpot, ns.Siphon, ns.Avalanche, ns.Hunt, ns.Soar, ns.Caravan, ns.Tangle, ns.Glaze, ns.Genie, ns.HeraldHooks
+  ns.Brush, ns.Hatch, ns.Chisel, ns.Sunfire, ns.Wardrum, ns.Grave, ns.Stampede, ns.Hex, ns.Jackpot, ns.Siphon, ns.Avalanche, ns.Hunt, ns.Soar, ns.Caravan, ns.Tangle, ns.Glaze, ns.Genie, ns.Expose, ns.HeraldHooks
 local nextPanel = addon:GetModule("NextPanel")
 
 describe("HeraldHooks on BetterBags Next's panels", function()
@@ -269,6 +269,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     tangle:Init()
     glaze:Init()
     genie:Init()
+    expose:Init()
     for i = #modules, 1, -1 do ResetModuleStub(modules[i][1]) end
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
     FreshNextThemes()
@@ -930,7 +931,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
 
     it("joins the engines the hooks drive, after the herald, as the TOC loads them", function()
       assert.are.same({ herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch,
-        chisel, sunfire, wardrum, grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar, caravan, tangle, glaze, genie }, ns.PanelEngines)
+        chisel, sunfire, wardrum, grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar, caravan, tangle, glaze, genie, expose }, ns.PanelEngines)
     end)
 
     it("forges the panel where it rests, unseen under the plate, and says it has shown at its Reveal's end", function()
@@ -1064,6 +1065,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.are.equal(herald.OnError, tangle.OnError)
       assert.are.equal(herald.OnError, glaze.OnError)
       assert.are.equal(herald.OnError, genie.OnError)
+      assert.are.equal(herald.OnError, expose.OnError)
       hooks:UninstallFrom(nextPanel.proto)
       assert.is_nil(forge.OnError)
       assert.is_nil(herald.OnError)
@@ -1093,6 +1095,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.is_nil(tangle.OnError)
       assert.is_nil(glaze.OnError)
       assert.is_nil(genie.OnError)
+      assert.is_nil(expose.OnError)
       hooks:InstallOn(nextPanel.proto, tween)
       assert.is_function(forge.OnError)
       assert.is_function(bloom.OnError)
@@ -3962,6 +3965,171 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       bank:Show(ctx())
       step(0.3)
       assert.is_true(begun[1].run.mirrored)
+    end)
+  end)
+  -- The MacOS - Dark theme's engines (ns.Expose, Expose.lua, opening; ns.Genie, Genie.lua, closing) through the same
+  -- hooks: each takes one phase.
+  describe("The MacOS - Dark theme's engines: Mission Control's open (Panel.Expose), the genie's close (Panel.Genie)",
+    function()
+    -- MacOS - Dark's own numbers (themes/next/MacOSDark.lua), every art name drawn from Default's Glow and every colour
+    -- White, as the MacOS - Light block's are.
+    local DARK
+    assert(loadfile(THEMES .. "themes/next/MacOSDark.lua"))("BetterBags-Themes",
+      { NEXT_TEXTURES = "ART\\", FONTS = "FONTS\\", RegisterNextTheme = function(t) DARK = t end })
+    local ART = { Texture = true, Glow = true, Mote = true, Icons = true, Dot = true }
+    local function plain(t)
+      local out = {}
+      for k, v in pairs(t) do
+        if k == "Textures" and type(v) == "table" then
+          out[k] = { "Glow", "Glow", "Glow" }
+        elseif type(v) == "table" then
+          out[k] = plain(v)
+        elseif ART[k] and type(v) == "string" then
+          out[k] = "Glow"
+        elseif k == "Color" and type(v) == "string" then
+          out[k] = "White"
+        else
+          out[k] = v
+        end
+      end
+      return out
+    end
+    local EXPOSE, GENIE = plain(DARK.Panel.Expose), plain(DARK.Panel.Genie)
+    local begun
+
+    local function step(dt)
+      tween.driver:GetScript("OnUpdate")(tween.driver, dt)
+    end
+
+    local function lingering(engine)
+      local n = 0
+      for _ in pairs(engine.living) do n = n + 1 end
+      return n
+    end
+
+    local function clear(engine)
+      local d = engine:Layer().driver
+      for _ = 1, 80 do
+        local u = d:GetScript("OnUpdate")
+        if u == nil then return end
+        u(d, 0.05)
+      end
+    end
+
+    before_each(function()
+      expose:Init()
+      genie:Init()
+      hooks.broken = false
+      hooks:InstallOn(nextPanel.proto, tween)
+      begun = {}
+      for name, engine in pairs({ Expose = expose, Genie = genie }) do
+        local begin = engine.Begin
+        override(engine, "Begin", function(self, panel, phase)
+          local run = begin(self, panel, phase)
+          table.insert(begun, { run = run, phase = phase, engine = name })
+          return run
+        end)
+      end
+      apply({ Panel = { Expose = copy(EXPOSE), Genie = copy(GENIE) } })
+    end)
+
+    after_each(function()
+      expose:Init()
+      genie:Init()
+      hooks.broken = false
+      backToDefault()
+    end)
+
+    it("finds nothing wrong with the test numbers: Expose opens only, Genie closes only", function()
+      assert.are.same({}, expose:Check(EXPOSE))
+      assert.are.same({}, genie:Check(GENIE))
+      assert.is_true(expose:Opens())
+      assert.is_false(expose:Closes())
+      assert.is_false(genie:Opens())
+      assert.is_true(genie:Closes())
+    end)
+
+    it("opens by Expose where it rests and says it has shown at its Reveal's end, the run lingering then clearing",
+      function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.are.equal(0, bag.offset)
+      local t = 0
+      while not shownAt and t < 2 do
+        step(0.01)
+        t = t + 0.01
+      end
+      assert.are.equal(1, #begun)
+      assert.are.same({ "Expose", "Open" }, { begun[1].engine, begun[1].phase })
+      assert.is_true(math.abs(t - expose:OpenTime()) < 0.02, "at " .. t)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering(expose))
+      clear(expose)
+      assert.are.equal(0, lingering(expose))
+    end)
+
+    it("closes by the genie where it stands (Expose never closes), hides it at Hide, the run lingering then clearing",
+      function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear(expose)
+      local base = bag.offset
+      begun = {}
+      bag:Hide(ctx())
+      assert.are.same({ "Genie", "Close" }, { begun[1].engine, begun[1].phase })
+      step(0.2)
+      assert.are.equal(base, bag.offset)
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
+      step(0.12)
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering(genie))
+      clear(genie)
+      assert.are.equal(0, lingering(genie))
+    end)
+
+    -- (the review: a close as soon as the open has shown, its Expose run still lingering)
+    it("gives Expose's lingering run back when the bag closes at once, the genie taking the close", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      assert.are.equal(1, lingering(expose))
+      local open = begun[1].run
+      bag:Hide(ctx())
+      assert.is_true(open.released)
+      assert.are.equal(0, lingering(expose))
+      assert.are.same({ "Genie", "Close" }, { begun[#begun].engine, begun[#begun].phase })
+      step(0.32)
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering(genie))
+      clear(genie)
+      assert.are.equal(0, lingering(genie))
+    end)
+
+    it("mirrors both on the bank", function()
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      step(0.3)
+      assert.are.equal("Expose", begun[1].engine)
+      assert.is_true(begun[1].run.mirrored)
+      step(1)
+      bank:Hide(ctx())
+      assert.are.equal("Genie", begun[#begun].engine)
+      assert.is_true(begun[#begun].run.mirrored)
+    end)
+
+    it("gives the genie's run back when the bag opens again mid-close, and Expose opens it", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear(expose)
+      bag:Hide(ctx())
+      step(0.1)
+      local close = begun[#begun]
+      assert.are.equal("Genie", close.engine)
+      bag:Show(ctx())
+      assert.is_true(close.run.released)
+      assert.are.equal(0, lingering(genie))
+      step(0.3)
+      assert.are.same({ "Expose", "Open" }, { begun[#begun].engine, begun[#begun].phase })
     end)
   end)
 end)

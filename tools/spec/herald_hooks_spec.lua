@@ -91,13 +91,13 @@ for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/Forge.lua", "them
   "themes/next/Gizmo.lua", "themes/next/Prism.lua", "themes/next/Howl.lua", "themes/next/Rift.lua",
   "themes/next/Beacon.lua", "themes/next/Magma.lua", "themes/next/Tide.lua", "themes/next/Scrap.lua",
   "themes/next/Brush.lua", "themes/next/Hatch.lua", "themes/next/Chisel.lua", "themes/next/Sunfire.lua",
-  "themes/next/Wardrum.lua", "themes/next/Grave.lua", "themes/next/Stampede.lua", "themes/next/Hex.lua", "themes/next/Jackpot.lua", "themes/next/Siphon.lua", "themes/next/Avalanche.lua", "themes/next/Hunt.lua", "themes/next/Soar.lua", "themes/next/Caravan.lua", "themes/next/Tangle.lua", "themes/next/Glaze.lua", "themes/next/HeraldHooks.lua" }) do
+  "themes/next/Wardrum.lua", "themes/next/Grave.lua", "themes/next/Stampede.lua", "themes/next/Hex.lua", "themes/next/Jackpot.lua", "themes/next/Siphon.lua", "themes/next/Avalanche.lua", "themes/next/Hunt.lua", "themes/next/Soar.lua", "themes/next/Caravan.lua", "themes/next/Tangle.lua", "themes/next/Glaze.lua", "themes/next/Genie.lua", "themes/next/HeraldHooks.lua" }) do
   assert(loadfile(THEMES .. file))("BetterBags-Themes", ns)
 end
 local herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch, chisel, sunfire, wardrum,
-  grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar, caravan, tangle, glaze, hooks =
+  grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar, caravan, tangle, glaze, genie, hooks =
   ns.Herald, ns.Forge, ns.Bloom, ns.Gizmo, ns.Prism, ns.Howl, ns.Rift, ns.Beacon, ns.Magma, ns.Tide, ns.Scrap,
-  ns.Brush, ns.Hatch, ns.Chisel, ns.Sunfire, ns.Wardrum, ns.Grave, ns.Stampede, ns.Hex, ns.Jackpot, ns.Siphon, ns.Avalanche, ns.Hunt, ns.Soar, ns.Caravan, ns.Tangle, ns.Glaze, ns.HeraldHooks
+  ns.Brush, ns.Hatch, ns.Chisel, ns.Sunfire, ns.Wardrum, ns.Grave, ns.Stampede, ns.Hex, ns.Jackpot, ns.Siphon, ns.Avalanche, ns.Hunt, ns.Soar, ns.Caravan, ns.Tangle, ns.Glaze, ns.Genie, ns.HeraldHooks
 local nextPanel = addon:GetModule("NextPanel")
 
 describe("HeraldHooks on BetterBags Next's panels", function()
@@ -268,6 +268,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     caravan:Init()
     tangle:Init()
     glaze:Init()
+    genie:Init()
     for i = #modules, 1, -1 do ResetModuleStub(modules[i][1]) end
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
     FreshNextThemes()
@@ -929,7 +930,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
 
     it("joins the engines the hooks drive, after the herald, as the TOC loads them", function()
       assert.are.same({ herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch,
-        chisel, sunfire, wardrum, grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar, caravan, tangle, glaze }, ns.PanelEngines)
+        chisel, sunfire, wardrum, grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar, caravan, tangle, glaze, genie }, ns.PanelEngines)
     end)
 
     it("forges the panel where it rests, unseen under the plate, and says it has shown at its Reveal's end", function()
@@ -1062,6 +1063,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.are.equal(herald.OnError, caravan.OnError)
       assert.are.equal(herald.OnError, tangle.OnError)
       assert.are.equal(herald.OnError, glaze.OnError)
+      assert.are.equal(herald.OnError, genie.OnError)
       hooks:UninstallFrom(nextPanel.proto)
       assert.is_nil(forge.OnError)
       assert.is_nil(herald.OnError)
@@ -1090,6 +1092,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.is_nil(caravan.OnError)
       assert.is_nil(tangle.OnError)
       assert.is_nil(glaze.OnError)
+      assert.is_nil(genie.OnError)
       hooks:InstallOn(nextPanel.proto, tween)
       assert.is_function(forge.OnError)
       assert.is_function(bloom.OnError)
@@ -3807,6 +3810,136 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     end)
 
     it("flips it away where it stands, hides it at Hide, the stack sliding on alone", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      local base = bag.offset
+      bag:Hide(ctx())
+      assert.are.equal("Close", begun[#begun].phase)
+      step(0.2)
+      assert.are.equal(base, bag.offset)
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
+      step(0.12)
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      bag:Show(ctx())
+      assert.are.equal(0, lingering(), "given back as it opens again")
+    end)
+
+    it("mirrors on the bank", function()
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      step(0.3)
+      assert.is_true(begun[1].run.mirrored)
+    end)
+  end)
+
+  -- The MacOS - Light theme's engine (ns.Genie, Genie.lua) through the same hooks.
+  describe("sprung open from a Dock, sucked back into it by the genie (Panel.Genie)", function()
+    local GENIE = {
+      Open = {
+        Reveal = { 0.72, 0.88 }, Away = { 0.88, 1.06 }, Margin = 120,
+        Dock = { Texture = "Glow", Icons = "Glow", Dot = "Glow", Color = "White",
+          Height = 72, Icon = 44, Count = 4, App = 2, Time = { 0, 0.22 } },
+        Launch = { Time = { 0.12, 0.5 }, Hops = 2 },
+        Pop = { Time = { 0.3, 0.72 }, From = 0.86 },
+        Window = { Texture = "Glow", Color = "White", Tile = 256, Cell = 128 },
+        Chrome = {
+          Texture = "Glow", Color = "White", Slice = { 12, 12, 28, 12 }, Canvas = 256,
+          Full = { Inner = { Out = 12, Width = 12 }, Top = { Out = 0, Width = 28 } },
+          Small = { Inner = { Out = 12, Width = 12 }, Outer = { Out = 12, Width = 12 }, Top = { Out = 0, Width = 28 },
+            Bottom = { Out = 12, Width = 12 } },
+        },
+        Shadow = { Texture = "Glow", Color = "White", Spread = 24, Edge = 48, Sizes = "Small" },
+        Lights = { Textures = { "Glow", "Glow", "Glow" }, Color = "White",
+          Size = 16, Step = 20, X = 20, Y = 14, Time = { 0.42, 0.86 } },
+        Sparkles = { Texture = "Glow", Color = "White", Alpha = 0.9, Count = 2, Size = 22,
+          Life = { 0.26, 0.34 }, Time = { 0.72, 0.84 } },
+      },
+      Close = {
+        Hide = 0.27, Vanish = { 0.12, 0.27 }, Margin = 160,
+        Sheet = { Texture = "Glow", Color = "White", Tile = 256, Columns = 3, Rows = 13, In = { 0, 0.12 } },
+        Chrome = {
+          Texture = "Glow", Color = "White", Slice = { 12, 12, 28, 12 }, Canvas = 256,
+          Full = { Inner = { Out = 12, Width = 12 }, Top = { Out = 0, Width = 28 } },
+          Small = { Inner = { Out = 12, Width = 12 }, Outer = { Out = 12, Width = 12 }, Top = { Out = 0, Width = 28 },
+            Bottom = { Out = 12, Width = 12 } },
+        },
+        Shadow = { Texture = "Glow", Color = "White", Spread = 24, Edge = 48, Sizes = "Small" },
+        Lights = { Textures = { "Glow", "Glow", "Glow" }, Color = "White",
+          Size = 16, Step = 20, X = 20, Y = 14 },
+        Dock = { Texture = "Glow", Icons = "Glow", Dot = "Glow", Color = "White",
+          Height = 72, Icon = 44, Count = 4, App = 2, Time = { 0, 0.25 } },
+        Genie = { Bend = { 0.27, 0.55 }, Suck = { 0.45, 1.0 }, Shade = 0.25 },
+        Slot = { Time = { 1.0, 1.22 }, Hop = 10 },
+        Fade = { Time = { 1.22, 1.5 } },
+      },
+    }
+    local begun
+
+    local function step(dt)
+      tween.driver:GetScript("OnUpdate")(tween.driver, dt)
+    end
+
+    local function lingering()
+      local n = 0
+      for _ in pairs(genie.living) do n = n + 1 end
+      return n
+    end
+
+    local function clear()
+      local d = genie:Layer().driver
+      for _ = 1, 80 do
+        local u = d:GetScript("OnUpdate")
+        if u == nil then return end
+        u(d, 0.05)
+      end
+    end
+
+    before_each(function()
+      genie:Init()
+      hooks.broken = false
+      hooks:InstallOn(nextPanel.proto, tween)
+      begun = {}
+      local begin = genie.Begin
+      override(genie, "Begin", function(self, panel, phase)
+        local run = begin(self, panel, phase)
+        table.insert(begun, { run = run, phase = phase })
+        return run
+      end)
+      apply({ Panel = { Genie = copy(GENIE) } })
+    end)
+
+    after_each(function()
+      genie:Init()
+      hooks.broken = false
+      backToDefault()
+    end)
+
+    it("finds nothing wrong with the test genie", function()
+      assert.are.same({}, genie:Check(GENIE))
+    end)
+
+    it("springs the panel in where it rests and says it has shown at its Reveal's end", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.are.equal(0, bag.offset)
+      local t = 0
+      while not shownAt and t < 2 do
+        step(0.01)
+        t = t + 0.01
+      end
+      assert.are.equal("Open", begun[1].phase)
+      assert.is_true(math.abs(t - genie:OpenTime()) < 0.02, "at " .. t)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      clear()
+      assert.are.equal(0, lingering())
+    end)
+
+    it("genies it away where it stands, hides it at Hide, the Dock taking it on alone", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       clear()
       local base = bag.offset

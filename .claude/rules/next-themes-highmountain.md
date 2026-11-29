@@ -16,7 +16,7 @@ close animations (maybe open is a giant moose antler growing into the window fra
 down and burying it?) be super creative here. go nuts."
 
 A new theme, key `RacesHighmountain` ("Races - Highmountain"). Its engine is this addon's own, the twenty-second
-`HeraldHooks.lua` drives through `ns.PanelEngines`. TOC order: ... Jackpot, Siphon, Avalanche, then the hooks;
+`HeraldHooks.lua` drives through `ns.PanelEngines`. TOC order: ... Jackpot, Siphon, Avalanche, Hunt (Races - Mag'har Orc, next-themes-maghar.md §48), then the hooks;
 next-themes-human.md §26 has the family's contract. The hooks needed no code change, only their header comment. It was
 built after Nightborne (§46) with every lesson of the Troll, Tauren, Goblin and Nightborne bug reviews as a requirement.
 

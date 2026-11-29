@@ -28,9 +28,10 @@ local _, ns = ...
 -- frog that hops away, the Races - Troll theme), ns.Jackpot (Jackpot.lua, Panel.Jackpot: paid out of a slot machine
 -- that hits the jackpot in a fountain of coins, blown up by a goblin rocket in a rain of gold, the Races - Goblin
 -- theme), ns.Siphon (Siphon.lua, Panel.Siphon: traced into being by glowing ley lines, siphoned away into a goblet of
--- arcwine, the Races - Nightborne theme) and ns.Avalanche (Avalanche.lua, Panel.Avalanche: grown into its frame by a
--- giant moose antler, buried by an avalanche rolling down the mountain, the Races - Highmountain theme). Each engine
--- joins
+-- arcwine, the Races - Nightborne theme), ns.Avalanche (Avalanche.lua, Panel.Avalanche: grown into its frame by a giant
+-- moose antler, buried by an avalanche rolling down the mountain, the Races - Highmountain theme) and ns.Hunt
+-- (Hunt.lua, Panel.Hunt: stretched on a bone frame as spirit wolves howl, torn down and carried away by a charging wolf
+-- pack, the Races - Mag'har Orc theme). Each engine joins
 -- ns.PanelEngines as the TOC loads it, and has the same contract (Opens, Closes, OpenTime, CloseTime, Begin,
 -- ReleasePanel, Init, OnError; a run's Unfold, Raise, Linger, Release); the first engine in that list whose theme
 -- part opens (or closes) takes the phase. Below, "the herald" is whichever engine it is.

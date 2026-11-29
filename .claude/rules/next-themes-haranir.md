@@ -17,7 +17,7 @@ and being pulled underground by roots?) be super creative here. go nuts."
 
 A new theme, key `RacesHaranir` ("Races - Haranir"; the classic theme `themes/Haranir.lua` is Sonata's, a separate
 registry). Its engine is this addon's own, the twenty-sixth `HeraldHooks.lua` drives through `ns.PanelEngines` (layer
-level 61). TOC order: ... Hunt, Soar, Caravan, Tangle, then the hooks; `themes/next/Haranir.lua` after `Vulpera.lua`, in
+level 61). TOC order: ... Hunt, Soar, Caravan, Tangle, Glaze (Aero Glass, next-themes-aeroglass.md §52), then the hooks; `themes/next/Haranir.lua` after `Vulpera.lua`, in
 both TOCs. next-themes-human.md §26 has the family's contract. The hooks needed no code change, only their header
 comment. `Bloom.lua` is an older engine: the name was taken, hence Tangle (after the Tangleknot, a place in Harandar). It
 was built after Vulpera (§50) with every finding of its, Zandalari's, Mag'har's and Highmountain's bug reviews as a

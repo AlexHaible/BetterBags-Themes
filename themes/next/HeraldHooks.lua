@@ -34,9 +34,10 @@ local _, ns = ...
 -- Races - Mag'har Orc theme), ns.Soar (Soar.lua, Panel.Soar: risen from the top of a golden pyramid in a burst of loa
 -- light, carried off into the sky by a gilded pterrordax, the Races - Zandalari Troll theme), ns.Caravan (Caravan.lua,
 -- Panel.Caravan: pitched like a tent canopy from a caravan wagon that rolls in, swept away by a sandstorm as a fox tail
--- flicks out of frame, the Races - Vulpera theme) and ns.Tangle (Tangle.lua, Panel.Tangle: woven together by roots and
+-- flicks out of frame, the Races - Vulpera theme), ns.Tangle (Tangle.lua, Panel.Tangle: woven together by roots and
 -- vines among bioluminescent spores, rotted back into the soil and hauled underground by roots, the Races - Haranir
--- theme). Each engine joins
+-- theme) and ns.Glaze (Glaze.lua, Panel.Glaze: zoomed up from a glass taskbar with a glint sweeping across, tilted in
+-- 3D and slid back into a cascading stack of glass windows, the Aero Glass theme). Each engine joins
 -- ns.PanelEngines as the TOC loads it, and has the same contract (Opens, Closes, OpenTime, CloseTime, Begin,
 -- ReleasePanel, Init, OnError; a run's Unfold, Raise, Linger, Release); the first engine in that list whose theme
 -- part opens (or closes) takes the phase. Below, "the herald" is whichever engine it is.

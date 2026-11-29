@@ -17,7 +17,7 @@ blown up by a rocket and raining gold coins?) be super creative here. go nuts."
 A new theme, key `RacesGoblin` ("Races - Goblin"; the classic theme `themes/Goblin.lua` is Sonata's, a separate registry).
 Its engine is this addon's own, the twentieth `HeraldHooks.lua` drives through `ns.PanelEngines`. TOC order: Herald,
 Forge, Bloom, Gizmo, Prism, Howl, Rift, Beacon, Magma, Tide, Scrap, Brush, Hatch, Chisel, Sunfire, Wardrum, Grave,
-Stampede, Hex, Jackpot, Siphon (Races - Nightborne, next-themes-nightborne.md §46), Avalanche (Races - Highmountain, next-themes-highmountain.md §47), Hunt (Races - Mag'har Orc, next-themes-maghar.md §48), Soar (Races - Zandalari Troll, next-themes-zandalari.md §49), Caravan (Races - Vulpera, next-themes-vulpera.md §50), Tangle (Races - Haranir, next-themes-haranir.md §51), then the hooks; next-themes-human.md §26 has the family's contract. The hooks needed no code
+Stampede, Hex, Jackpot, Siphon (Races - Nightborne, next-themes-nightborne.md §46), Avalanche (Races - Highmountain, next-themes-highmountain.md §47), Hunt (Races - Mag'har Orc, next-themes-maghar.md §48), Soar (Races - Zandalari Troll, next-themes-zandalari.md §49), Caravan (Races - Vulpera, next-themes-vulpera.md §50), Tangle (Races - Haranir, next-themes-haranir.md §51), Glaze (Aero Glass, next-themes-aeroglass.md §52), then the hooks; next-themes-human.md §26 has the family's contract. The hooks needed no code
 change, only their header comment. It was built after Troll (§44) with every finding of the Troll and Tauren bug reviews
 as a requirement.
 

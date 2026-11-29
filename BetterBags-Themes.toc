@@ -99,6 +99,7 @@ themes/next/Hunt.lua
 themes/next/Soar.lua
 themes/next/Caravan.lua
 themes/next/Tangle.lua
+themes/next/Glaze.lua
 themes/next/HeraldHooks.lua
 themes/next/NightElf.lua
 themes/next/Human.lua
@@ -126,6 +127,7 @@ themes/next/Maghar.lua
 themes/next/Zandalari.lua
 themes/next/Vulpera.lua
 themes/next/Haranir.lua
+themes/next/AeroGlass.lua
 
 #@debug@
 ## Version: DEV

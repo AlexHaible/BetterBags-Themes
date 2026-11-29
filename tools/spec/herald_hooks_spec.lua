@@ -91,13 +91,13 @@ for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/Forge.lua", "them
   "themes/next/Gizmo.lua", "themes/next/Prism.lua", "themes/next/Howl.lua", "themes/next/Rift.lua",
   "themes/next/Beacon.lua", "themes/next/Magma.lua", "themes/next/Tide.lua", "themes/next/Scrap.lua",
   "themes/next/Brush.lua", "themes/next/Hatch.lua", "themes/next/Chisel.lua", "themes/next/Sunfire.lua",
-  "themes/next/Wardrum.lua", "themes/next/Grave.lua", "themes/next/Stampede.lua", "themes/next/Hex.lua", "themes/next/Jackpot.lua", "themes/next/Siphon.lua", "themes/next/Avalanche.lua", "themes/next/Hunt.lua", "themes/next/HeraldHooks.lua" }) do
+  "themes/next/Wardrum.lua", "themes/next/Grave.lua", "themes/next/Stampede.lua", "themes/next/Hex.lua", "themes/next/Jackpot.lua", "themes/next/Siphon.lua", "themes/next/Avalanche.lua", "themes/next/Hunt.lua", "themes/next/Soar.lua", "themes/next/HeraldHooks.lua" }) do
   assert(loadfile(THEMES .. file))("BetterBags-Themes", ns)
 end
 local herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch, chisel, sunfire, wardrum,
-  grave, stampede, hex, jackpot, siphon, avalanche, hunt, hooks =
+  grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar, hooks =
   ns.Herald, ns.Forge, ns.Bloom, ns.Gizmo, ns.Prism, ns.Howl, ns.Rift, ns.Beacon, ns.Magma, ns.Tide, ns.Scrap,
-  ns.Brush, ns.Hatch, ns.Chisel, ns.Sunfire, ns.Wardrum, ns.Grave, ns.Stampede, ns.Hex, ns.Jackpot, ns.Siphon, ns.Avalanche, ns.Hunt, ns.HeraldHooks
+  ns.Brush, ns.Hatch, ns.Chisel, ns.Sunfire, ns.Wardrum, ns.Grave, ns.Stampede, ns.Hex, ns.Jackpot, ns.Siphon, ns.Avalanche, ns.Hunt, ns.Soar, ns.HeraldHooks
 local nextPanel = addon:GetModule("NextPanel")
 
 describe("HeraldHooks on BetterBags Next's panels", function()
@@ -264,6 +264,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     siphon:Init()
     avalanche:Init()
     hunt:Init()
+    soar:Init()
     for i = #modules, 1, -1 do ResetModuleStub(modules[i][1]) end
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
     FreshNextThemes()
@@ -925,7 +926,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
 
     it("joins the engines the hooks drive, after the herald, as the TOC loads them", function()
       assert.are.same({ herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch,
-        chisel, sunfire, wardrum, grave, stampede, hex, jackpot, siphon, avalanche, hunt }, ns.PanelEngines)
+        chisel, sunfire, wardrum, grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar }, ns.PanelEngines)
     end)
 
     it("forges the panel where it rests, unseen under the plate, and says it has shown at its Reveal's end", function()
@@ -1054,6 +1055,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.are.equal(herald.OnError, siphon.OnError)
       assert.are.equal(herald.OnError, avalanche.OnError)
       assert.are.equal(herald.OnError, hunt.OnError)
+      assert.are.equal(herald.OnError, soar.OnError)
       hooks:UninstallFrom(nextPanel.proto)
       assert.is_nil(forge.OnError)
       assert.is_nil(herald.OnError)
@@ -1078,6 +1080,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.is_nil(siphon.OnError)
       assert.is_nil(avalanche.OnError)
       assert.is_nil(hunt.OnError)
+      assert.is_nil(soar.OnError)
       hooks:InstallOn(nextPanel.proto, tween)
       assert.is_function(forge.OnError)
       assert.is_function(bloom.OnError)
@@ -3308,6 +3311,127 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     end)
 
     it("tears it down where it stands, hides it at Hide, the pack running on alone", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      local base = bag.offset
+      bag:Hide(ctx())
+      assert.are.equal("Close", begun[#begun].phase)
+      step(0.2)
+      assert.are.equal(base, bag.offset)
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
+      step(0.12)
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      bag:Show(ctx())
+      assert.are.equal(0, lingering(), "given back as it opens again")
+    end)
+
+    it("mirrors on the bank", function()
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      step(0.3)
+      assert.is_true(begun[1].run.mirrored)
+    end)
+  end)
+
+  -- The Races - Zandalari Troll theme's engine (ns.Soar, Soar.lua) through the same hooks.
+  describe("risen from a golden pyramid in loa light, carried off by a pterrordax (Panel.Soar)", function()
+    local SOAR = {
+      Open = {
+        Reveal = { 0.72, 0.92 }, Away = { 0.92, 1.1 }, Margin = 80,
+        Pyramid = { Texture = "Glow", Top = "Glow", Color = "White", Tiers = 5, Base = 0.9,
+          Height = 0.36, Time = { 0, 0.22 }, Stagger = 0.02, Sink = { 0.6, 0.86 } },
+        Shrine = { Texture = "Glow", Color = "White", Size = 80, Time = { 0.17, 0.32 },
+          Base = { 0.5, 1.0 }, Door = { 0.5, 0.7 } },
+        Seal = { Textures = { "Glow" }, Colors = { "White" }, Size = 0.8,
+          Spin = 0.25, Time = { 0.25, 0.7 } },
+        Burst = { Texture = "Glow", Color = "White", Size = { 40, 360 }, Time = { 0.32, 0.62 } },
+        Rays = { Texture = "Glow", Color = "White", Count = 2, Length = { 160, 340 }, Width = 40, Spin = 0.05,
+          Time = { 0.32, 0.8 }, Root = { 0, 0.5 } },
+        Column = { Texture = "Glow", Color = "White", Width = 90, Time = { 0.34, 0.7 } },
+        Rise = { Texture = "Glow", Color = "White", Tile = 256, Cell = 64, Time = { 0.34, 0.72 },
+          Stagger = 0.14, Tint = "White" },
+        Motes = { Textures = { "Glow" }, Colors = { "White" }, Count = 2,
+          Size = { 4, 10 }, Life = { 0.4, 0.8 }, Rise = 120 },
+      },
+      Close = {
+        Hide = 0.3, Vanish = { 0.12, 0.3 }, Margin = 300,
+        Shadow = { Texture = "Glow", Color = "White", Alpha = 0.95, Size = 340, Time = { 0, 0.36 } },
+        Flyer = { Texture = "Glow", Color = "White", Size = 280, Frames = 4, FrameRate = 12,
+          Talons = { 0.5, 0.86 }, From = "TOPOUTER", Time = { 0, 0.42, 1.25 } },
+        Sheet = { Texture = "Glow", Color = "White", Tile = 256, Cell = 96, In = { 0, 0.12 }, Sway = 0.3,
+          Recede = 0.3, Tilt = 0.25 },
+        Gust = { Texture = "Glow", Color = "White", Count = 2, Length = 140, Time = { 0.36, 0.8 } },
+        Leaves = { Textures = { "Glow" }, Colors = { "White" }, Count = 2,
+          Size = { 8, 16 }, Life = { 0.4, 0.9 } },
+      },
+    }
+    local begun
+
+    local function step(dt)
+      tween.driver:GetScript("OnUpdate")(tween.driver, dt)
+    end
+
+    local function lingering()
+      local n = 0
+      for _ in pairs(soar.living) do n = n + 1 end
+      return n
+    end
+
+    local function clear()
+      local d = soar:Layer().driver
+      for _ = 1, 80 do
+        local u = d:GetScript("OnUpdate")
+        if u == nil then return end
+        u(d, 0.05)
+      end
+    end
+
+    before_each(function()
+      soar:Init()
+      hooks.broken = false
+      hooks:InstallOn(nextPanel.proto, tween)
+      begun = {}
+      local begin = soar.Begin
+      override(soar, "Begin", function(self, panel, phase)
+        local run = begin(self, panel, phase)
+        table.insert(begun, { run = run, phase = phase })
+        return run
+      end)
+      apply({ Panel = { Soar = copy(SOAR) } })
+    end)
+
+    after_each(function()
+      soar:Init()
+      hooks.broken = false
+      backToDefault()
+    end)
+
+    it("finds nothing wrong with the test soar", function()
+      assert.are.same({}, soar:Check(SOAR))
+    end)
+
+    it("raises the panel in where it rests and says it has shown at its Reveal's end", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.are.equal(0, bag.offset)
+      local t = 0
+      while not shownAt and t < 2 do
+        step(0.01)
+        t = t + 0.01
+      end
+      assert.are.equal("Open", begun[1].phase)
+      assert.is_true(math.abs(t - soar:OpenTime()) < 0.02, "at " .. t)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      clear()
+      assert.are.equal(0, lingering())
+    end)
+
+    it("carries it off where it stands, hides it at Hide, the pterrordax flying on alone", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       clear()
       local base = bag.offset

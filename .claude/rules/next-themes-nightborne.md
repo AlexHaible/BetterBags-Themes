@@ -17,7 +17,7 @@ arcwine goblet?) be super creative here. go nuts."
 
 A new theme, key `RacesNightborne` ("Races - Nightborne"). Its engine is this addon's own, the twenty-first
 `HeraldHooks.lua` drives through `ns.PanelEngines`. TOC order: Herald, Forge, Bloom, Gizmo, Prism, Howl, Rift, Beacon,
-Magma, Tide, Scrap, Brush, Hatch, Chisel, Sunfire, Wardrum, Grave, Stampede, Hex, Jackpot, Siphon, Avalanche (Races - Highmountain, next-themes-highmountain.md §47), Hunt (Races - Mag'har Orc, next-themes-maghar.md §48), then the hooks;
+Magma, Tide, Scrap, Brush, Hatch, Chisel, Sunfire, Wardrum, Grave, Stampede, Hex, Jackpot, Siphon, Avalanche (Races - Highmountain, next-themes-highmountain.md §47), Hunt (Races - Mag'har Orc, next-themes-maghar.md §48), Soar (Races - Zandalari Troll, next-themes-zandalari.md §49), then the hooks;
 next-themes-human.md §26 has the family's contract. The hooks needed no code change, only their header comment. It was
 built after Goblin (§45) with every lesson of the Troll, Tauren and Goblin bug reviews as a requirement (listed below).
 

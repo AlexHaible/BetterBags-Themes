@@ -20,7 +20,7 @@ peeling and reforming would be cool touches too.) be super creative here. go nut
 
 A new theme, key `RacesBloodElf` ("Races - Blood Elf"; the classic theme `themes/BloodElf.lua` is Sonata's, a separate
 registry). Its engine is this addon's own, the fifteenth `HeraldHooks.lua` drives through `ns.PanelEngines`. TOC order:
-Herald, Forge, Bloom, Gizmo, Prism, Howl, Rift, Beacon, Magma, Tide, Scrap, Brush, Hatch, Chisel, Sunfire, Wardrum (Races - Orc, next-themes-orc.md §41), then the hooks;
+Herald, Forge, Bloom, Gizmo, Prism, Howl, Rift, Beacon, Magma, Tide, Scrap, Brush, Hatch, Chisel, Sunfire, Wardrum (Races - Orc, next-themes-orc.md §41), Grave (Races - Undead, next-themes-undead.md §42), then the hooks;
 next-themes-human.md §26 has the family's contract. The hooks needed no code change, only their header comment.
 
 ### The look (`themes/next/BloodElf.lua`, `tools/next_bloodelf.py`, `textures/next/BloodElf/`)

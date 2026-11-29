@@ -17,7 +17,7 @@ cherry blossom petals carried off on the wind?) be super creative here. go nuts.
 
 A new theme, key `RacesPandaren` ("Races - Pandaren"; the classic theme of the same key is Sonata's, a separate
 registry). Its engine is this addon's own, the twelfth `HeraldHooks.lua` drives through `ns.PanelEngines`. TOC order:
-Herald, Forge, Bloom, Gizmo, Prism, Howl, Rift, Beacon, Magma, Tide, Scrap, Brush, Hatch (Races - Dracthyr, next-themes-dracthyr.md §38), Chisel (Races - Earthen, next-themes-earthen.md §39), Sunfire (Races - Blood Elf, next-themes-bloodelf.md §40), Wardrum (Races - Orc, next-themes-orc.md §41), then the hooks; next-themes-human.md
+Herald, Forge, Bloom, Gizmo, Prism, Howl, Rift, Beacon, Magma, Tide, Scrap, Brush, Hatch (Races - Dracthyr, next-themes-dracthyr.md §38), Chisel (Races - Earthen, next-themes-earthen.md §39), Sunfire (Races - Blood Elf, next-themes-bloodelf.md §40), Wardrum (Races - Orc, next-themes-orc.md §41), Grave (Races - Undead, next-themes-undead.md §42), then the hooks; next-themes-human.md
 §26 has the family's contract. The hooks needed no code change, only their header comment. (`Brush`, not `Scroll`:
 BetterBags already means ornament motion and scroll bars by that word.)
 

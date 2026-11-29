@@ -19,9 +19,10 @@ local _, ns = ...
 -- by evoker flame into embers that scatter like scales, the Races - Dracthyr theme), ns.Chisel (Chisel.lua,
 -- Panel.Chisel: carved out of a block of stone as titan runes light up, crumbled into a rockslide of gems and rubble,
 -- the Races - Earthen theme), ns.Sunfire (Sunfire.lua, Panel.Sunfire: gilded in as a phoenix loops round it,
--- burned down in phoenix fire into a sunwell's radiance, the Races - Blood Elf theme) and ns.Wardrum (Wardrum.lua,
+-- burned down in phoenix fire into a sunwell's radiance, the Races - Blood Elf theme), ns.Wardrum (Wardrum.lua,
 -- Panel.Wardrum: beaten into place by war drums as spikes slam out, cleaved in two by a giant axe, the Races - Orc
--- theme). Each engine joins
+-- theme) and ns.Grave (Grave.lua, Panel.Grave: risen out of a grave in green plague mist, rotted away into a pile of
+-- bones and dust that sinks into the ground, the Races - Undead theme). Each engine joins
 -- ns.PanelEngines as the TOC loads it, and has the same contract (Opens, Closes, OpenTime, CloseTime, Begin,
 -- ReleasePanel, Init, OnError; a run's Unfold, Raise, Linger, Release); the first engine in that list whose theme
 -- part opens (or closes) takes the phase. Below, "the herald" is whichever engine it is.

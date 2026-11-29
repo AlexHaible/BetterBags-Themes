@@ -91,13 +91,13 @@ for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/Forge.lua", "them
   "themes/next/Gizmo.lua", "themes/next/Prism.lua", "themes/next/Howl.lua", "themes/next/Rift.lua",
   "themes/next/Beacon.lua", "themes/next/Magma.lua", "themes/next/Tide.lua", "themes/next/Scrap.lua",
   "themes/next/Brush.lua", "themes/next/Hatch.lua", "themes/next/Chisel.lua", "themes/next/Sunfire.lua",
-  "themes/next/Wardrum.lua", "themes/next/HeraldHooks.lua" }) do
+  "themes/next/Wardrum.lua", "themes/next/Grave.lua", "themes/next/HeraldHooks.lua" }) do
   assert(loadfile(THEMES .. file))("BetterBags-Themes", ns)
 end
 local herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch, chisel, sunfire, wardrum,
-  hooks =
+  grave, hooks =
   ns.Herald, ns.Forge, ns.Bloom, ns.Gizmo, ns.Prism, ns.Howl, ns.Rift, ns.Beacon, ns.Magma, ns.Tide, ns.Scrap,
-  ns.Brush, ns.Hatch, ns.Chisel, ns.Sunfire, ns.Wardrum, ns.HeraldHooks
+  ns.Brush, ns.Hatch, ns.Chisel, ns.Sunfire, ns.Wardrum, ns.Grave, ns.HeraldHooks
 local nextPanel = addon:GetModule("NextPanel")
 
 describe("HeraldHooks on BetterBags Next's panels", function()
@@ -257,6 +257,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     chisel:Init()
     sunfire:Init()
     wardrum:Init()
+    grave:Init()
     for i = #modules, 1, -1 do ResetModuleStub(modules[i][1]) end
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
     FreshNextThemes()
@@ -918,7 +919,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
 
     it("joins the engines the hooks drive, after the herald, as the TOC loads them", function()
       assert.are.same({ herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch,
-        chisel, sunfire, wardrum }, ns.PanelEngines)
+        chisel, sunfire, wardrum, grave }, ns.PanelEngines)
     end)
 
     it("forges the panel where it rests, unseen under the plate, and says it has shown at its Reveal's end", function()
@@ -1040,6 +1041,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.are.equal(herald.OnError, chisel.OnError)
       assert.are.equal(herald.OnError, sunfire.OnError)
       assert.are.equal(herald.OnError, wardrum.OnError)
+      assert.are.equal(herald.OnError, grave.OnError)
       hooks:UninstallFrom(nextPanel.proto)
       assert.is_nil(forge.OnError)
       assert.is_nil(herald.OnError)
@@ -1057,6 +1059,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.is_nil(chisel.OnError)
       assert.is_nil(sunfire.OnError)
       assert.is_nil(wardrum.OnError)
+      assert.is_nil(grave.OnError)
       hooks:InstallOn(nextPanel.proto, tween)
       assert.is_function(forge.OnError)
       assert.is_function(bloom.OnError)
@@ -2475,6 +2478,111 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     end)
 
     it("cleaves it where it stands, hides it at Hide, the halves going on alone", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      local base = bag.offset
+      bag:Hide(ctx())
+      assert.are.equal("Close", begun[#begun].phase)
+      step(0.2)
+      assert.are.equal(base, bag.offset)
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
+      step(0.12)
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      bag:Show(ctx())
+      assert.are.equal(0, lingering(), "given back as it opens again")
+    end)
+
+    it("mirrors on the bank", function()
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      step(0.3)
+      assert.is_true(begun[1].run.mirrored)
+    end)
+  end)
+
+  -- The Races - Undead theme's engine (ns.Grave, Grave.lua) through the same hooks.
+  describe("risen out of a grave, rotted into bones that sink (Panel.Grave)", function()
+    local GRAVE = {
+      Open = {
+        Reveal = { 0.5, 0.7 }, Away = { 0.7, 0.8 }, Margin = 20,
+        Ground = { Texture = "Glow", Height = 10, In = { 0, 0.05 } },
+        Rise = { Time = { 0.05, 0.45 }, Lurch = 1, Tilt = 2, Wobble = 4 },
+        Body = { Texture = "Glow" },
+      },
+      Close = {
+        Hide = 0.3, Vanish = { 0.1, 0.28 }, Margin = 20,
+        Rot = { Texture = "Glow", In = { 0.02, 0.08 }, Cols = 2, Rows = 3, Spread = { 0.05, 0.3 } },
+        Bones = { Texture = "Glow", Frames = 1, Count = 3, Size = { 10, 20 } },
+        Sink = { Time = { 0.45, 0.7 } },
+      },
+    }
+    local begun
+
+    local function step(dt)
+      tween.driver:GetScript("OnUpdate")(tween.driver, dt)
+    end
+
+    local function lingering()
+      local n = 0
+      for _ in pairs(grave.living) do n = n + 1 end
+      return n
+    end
+
+    local function clear()
+      local d = grave:Layer().driver
+      for _ = 1, 80 do
+        local u = d:GetScript("OnUpdate")
+        if u == nil then return end
+        u(d, 0.05)
+      end
+    end
+
+    before_each(function()
+      grave:Init()
+      hooks.broken = false
+      hooks:InstallOn(nextPanel.proto, tween)
+      begun = {}
+      local begin = grave.Begin
+      override(grave, "Begin", function(self, panel, phase)
+        local run = begin(self, panel, phase)
+        table.insert(begun, { run = run, phase = phase })
+        return run
+      end)
+      apply({ Panel = { Grave = copy(GRAVE) } })
+    end)
+
+    after_each(function()
+      grave:Init()
+      hooks.broken = false
+      backToDefault()
+    end)
+
+    it("finds nothing wrong with the test grave", function()
+      assert.are.same({}, grave:Check(GRAVE))
+    end)
+
+    it("raises the panel where it rests and says it has shown at its Reveal's end", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.are.equal(0, bag.offset)
+      local t = 0
+      while not shownAt and t < 2 do
+        step(0.01)
+        t = t + 0.01
+      end
+      assert.are.equal("Open", begun[1].phase)
+      assert.is_true(math.abs(t - grave:OpenTime()) < 0.02, "at " .. t)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      clear()
+      assert.are.equal(0, lingering())
+    end)
+
+    it("rots it where it stands, hides it at Hide, the bones going on alone", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       clear()
       local base = bag.offset

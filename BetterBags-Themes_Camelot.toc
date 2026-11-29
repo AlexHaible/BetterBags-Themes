@@ -89,6 +89,7 @@ themes/next/Hatch.lua
 themes/next/Chisel.lua
 themes/next/Sunfire.lua
 themes/next/Wardrum.lua
+themes/next/Grave.lua
 themes/next/HeraldHooks.lua
 themes/next/NightElf.lua
 themes/next/Human.lua
@@ -106,6 +107,7 @@ themes/next/Dracthyr.lua
 themes/next/Earthen.lua
 themes/next/BloodElf.lua
 themes/next/Orc.lua
+themes/next/Undead.lua
 
 #@debug@
 ## Version: DEV

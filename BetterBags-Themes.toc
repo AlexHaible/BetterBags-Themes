@@ -94,6 +94,7 @@ themes/next/Stampede.lua
 themes/next/Hex.lua
 themes/next/Jackpot.lua
 themes/next/Siphon.lua
+themes/next/Avalanche.lua
 themes/next/HeraldHooks.lua
 themes/next/NightElf.lua
 themes/next/Human.lua
@@ -116,6 +117,7 @@ themes/next/Tauren.lua
 themes/next/Troll.lua
 themes/next/Goblin.lua
 themes/next/Nightborne.lua
+themes/next/Highmountain.lua
 
 #@debug@
 ## Version: DEV

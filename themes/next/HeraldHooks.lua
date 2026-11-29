@@ -27,8 +27,10 @@ local _, ns = ...
 -- Races - Tauren theme), ns.Hex (Hex.lua, Panel.Hex: spat out in green smoke by a cackling voodoo mask, hexed into a
 -- frog that hops away, the Races - Troll theme), ns.Jackpot (Jackpot.lua, Panel.Jackpot: paid out of a slot machine
 -- that hits the jackpot in a fountain of coins, blown up by a goblin rocket in a rain of gold, the Races - Goblin
--- theme) and ns.Siphon (Siphon.lua, Panel.Siphon: traced into being by glowing ley lines, siphoned away into a goblet
--- of arcwine, the Races - Nightborne theme). Each engine joins
+-- theme), ns.Siphon (Siphon.lua, Panel.Siphon: traced into being by glowing ley lines, siphoned away into a goblet of
+-- arcwine, the Races - Nightborne theme) and ns.Avalanche (Avalanche.lua, Panel.Avalanche: grown into its frame by a
+-- giant moose antler, buried by an avalanche rolling down the mountain, the Races - Highmountain theme). Each engine
+-- joins
 -- ns.PanelEngines as the TOC loads it, and has the same contract (Opens, Closes, OpenTime, CloseTime, Begin,
 -- ReleasePanel, Init, OnError; a run's Unfold, Raise, Linger, Release); the first engine in that list whose theme
 -- part opens (or closes) takes the phase. Below, "the herald" is whichever engine it is.

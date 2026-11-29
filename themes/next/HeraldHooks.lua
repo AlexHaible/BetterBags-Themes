@@ -43,9 +43,11 @@ local _, ns = ...
 -- only: the window rising into focus out of a dark blur as Mission Control spreads the other windows, the MacOS - Dark
 -- theme), ns.Gilt (Gilt.lua, Panel.Gilt: gold sunburst rays fanning out as the bag steps up like a ziggurat into a
 -- skyscraper crown, gilded elevator doors gliding shut and the car sinking away in champagne bubbles, the Art Deco
--- theme) and ns.Zephyr (Zephyr.lua, Panel.Zephyr: descending through parting clouds as sigils lock into place in
+-- theme), ns.Zephyr (Zephyr.lua, Panel.Zephyr: descending through parting clouds as sigils lock into place in
 -- formation, folded into ceremonial wings and ascending in a column of light and wind, the Races - High Order Skyborne
--- theme). Each engine joins
+-- theme) and ns.Tempest (Tempest.lua, Panel.Tempest: a gust whipping scattered pieces, feathers and clouds together
+-- into the window, a howling cyclone tearing it apart and flinging the pieces into a storm, the Races - Windshaper
+-- Skyborne theme). Each engine joins
 -- ns.PanelEngines as the TOC loads it, and has the same contract (Opens, Closes, OpenTime, CloseTime, Begin,
 -- ReleasePanel, Init, OnError; a run's Unfold, Raise, Linger, Release); the first engine in that list whose theme
 -- part opens (or closes) takes the phase. Below, "the herald" is whichever engine it is.

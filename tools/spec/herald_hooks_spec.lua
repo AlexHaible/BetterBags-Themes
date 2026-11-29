@@ -91,13 +91,13 @@ for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/Forge.lua", "them
   "themes/next/Gizmo.lua", "themes/next/Prism.lua", "themes/next/Howl.lua", "themes/next/Rift.lua",
   "themes/next/Beacon.lua", "themes/next/Magma.lua", "themes/next/Tide.lua", "themes/next/Scrap.lua",
   "themes/next/Brush.lua", "themes/next/Hatch.lua", "themes/next/Chisel.lua", "themes/next/Sunfire.lua",
-  "themes/next/Wardrum.lua", "themes/next/Grave.lua", "themes/next/Stampede.lua", "themes/next/Hex.lua", "themes/next/Jackpot.lua", "themes/next/Siphon.lua", "themes/next/Avalanche.lua", "themes/next/Hunt.lua", "themes/next/Soar.lua", "themes/next/Caravan.lua", "themes/next/HeraldHooks.lua" }) do
+  "themes/next/Wardrum.lua", "themes/next/Grave.lua", "themes/next/Stampede.lua", "themes/next/Hex.lua", "themes/next/Jackpot.lua", "themes/next/Siphon.lua", "themes/next/Avalanche.lua", "themes/next/Hunt.lua", "themes/next/Soar.lua", "themes/next/Caravan.lua", "themes/next/Tangle.lua", "themes/next/HeraldHooks.lua" }) do
   assert(loadfile(THEMES .. file))("BetterBags-Themes", ns)
 end
 local herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch, chisel, sunfire, wardrum,
-  grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar, caravan, hooks =
+  grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar, caravan, tangle, hooks =
   ns.Herald, ns.Forge, ns.Bloom, ns.Gizmo, ns.Prism, ns.Howl, ns.Rift, ns.Beacon, ns.Magma, ns.Tide, ns.Scrap,
-  ns.Brush, ns.Hatch, ns.Chisel, ns.Sunfire, ns.Wardrum, ns.Grave, ns.Stampede, ns.Hex, ns.Jackpot, ns.Siphon, ns.Avalanche, ns.Hunt, ns.Soar, ns.Caravan, ns.HeraldHooks
+  ns.Brush, ns.Hatch, ns.Chisel, ns.Sunfire, ns.Wardrum, ns.Grave, ns.Stampede, ns.Hex, ns.Jackpot, ns.Siphon, ns.Avalanche, ns.Hunt, ns.Soar, ns.Caravan, ns.Tangle, ns.HeraldHooks
 local nextPanel = addon:GetModule("NextPanel")
 
 describe("HeraldHooks on BetterBags Next's panels", function()
@@ -266,6 +266,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     hunt:Init()
     soar:Init()
     caravan:Init()
+    tangle:Init()
     for i = #modules, 1, -1 do ResetModuleStub(modules[i][1]) end
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
     FreshNextThemes()
@@ -927,7 +928,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
 
     it("joins the engines the hooks drive, after the herald, as the TOC loads them", function()
       assert.are.same({ herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch,
-        chisel, sunfire, wardrum, grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar, caravan }, ns.PanelEngines)
+        chisel, sunfire, wardrum, grave, stampede, hex, jackpot, siphon, avalanche, hunt, soar, caravan, tangle }, ns.PanelEngines)
     end)
 
     it("forges the panel where it rests, unseen under the plate, and says it has shown at its Reveal's end", function()
@@ -1058,6 +1059,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.are.equal(herald.OnError, hunt.OnError)
       assert.are.equal(herald.OnError, soar.OnError)
       assert.are.equal(herald.OnError, caravan.OnError)
+      assert.are.equal(herald.OnError, tangle.OnError)
       hooks:UninstallFrom(nextPanel.proto)
       assert.is_nil(forge.OnError)
       assert.is_nil(herald.OnError)
@@ -1084,6 +1086,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.is_nil(hunt.OnError)
       assert.is_nil(soar.OnError)
       assert.is_nil(caravan.OnError)
+      assert.is_nil(tangle.OnError)
       hooks:InstallOn(nextPanel.proto, tween)
       assert.is_function(forge.OnError)
       assert.is_function(bloom.OnError)
@@ -3555,6 +3558,127 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     end)
 
     it("sweeps it away where it stands, hides it at Hide, the storm blowing on alone", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      local base = bag.offset
+      bag:Hide(ctx())
+      assert.are.equal("Close", begun[#begun].phase)
+      step(0.2)
+      assert.are.equal(base, bag.offset)
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
+      step(0.12)
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      bag:Show(ctx())
+      assert.are.equal(0, lingering(), "given back as it opens again")
+    end)
+
+    it("mirrors on the bank", function()
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      step(0.3)
+      assert.is_true(begun[1].run.mirrored)
+    end)
+  end)
+
+  -- The Races - Haranir theme's engine (ns.Tangle, Tangle.lua) through the same hooks.
+  describe("woven by roots and vines, rotted and hauled underground (Panel.Tangle)", function()
+    local TANGLE = {
+      Open = {
+        Reveal = { 0.77, 0.92 }, Away = { 0.92, 1.1 }, Margin = 120,
+        Roots = { Texture = "Glow", Tip = "Glow", Color = "White", Width = 26, Time = { 0, 0.4 },
+          Sway = 0.3, TipBase = { 0, 0.5 }, Crumb = "Glow", CrumbColor = "White", Crumbs = 6 },
+        Vines = { Texture = "Glow", Tip = "Glow", Halo = "Glow", Color = "White", Glow = "White",
+          Width = 12, Count = 6, Time = { 0.18, 0.62 } },
+        Weave = { Texture = "Glow", Color = "White", Tile = 256, Time = { 0.2, 0.77 }, Knit = 0.28 },
+        Blooms = { Texture = "Glow", Color = "White", Size = 56, Frames = 4, FrameRate = 12, Count = 4,
+          Stem = { 0.5, 0.9 } },
+        Caps = { Texture = "Glow", Color = "White", Size = 20, Count = 6, Base = { 0.5, 0.95 } },
+        Spores = { Texture = "Glow", Colors = { "White" }, Count = 16, Size = { 5, 11 },
+          Life = { 0.6, 1.1 }, Rise = 70 },
+        Glow = { Texture = "Glow", Color = "White", Alpha = 0.14, Pulse = 1.2 },
+      },
+      Close = {
+        Hide = 0.3, Vanish = { 0.12, 0.3 }, Margin = 160,
+        Sheet = { Texture = "Glow", Color = "White", Tile = 256, Cell = 80, In = { 0, 0.12 } },
+        Rot = { Texture = "Glow", Color = "White", Alpha = 0.45, Time = { 0, 0.55 } },
+        Threads = { Texture = "Glow", Color = "White", Count = 6, Width = 14, Time = { 0, 0.5 } },
+        Roots = { Texture = "Glow", Tip = "Glow", Color = "White", Width = 18, Count = 4,
+          Time = { 0.04, 0.42 } },
+        Sink = { Time = { 0.42, 1.2 }, Shrink = 1 },
+        Soil = { Texture = "Glow", Color = "White", Height = 100, Time = { 0.05, 1.64 } },
+        Litter = { Textures = { "Glow" }, Colors = { "White" }, Count = 16,
+          Size = { 6, 14 }, Life = { 0.24, 0.35 } },
+        Spores = { Texture = "Glow", Colors = { "White" }, Count = 10, Size = { 4, 9 },
+          Life = { 0.35, 1.0 }, Fall = 40 },
+      },
+    }
+    local begun
+
+    local function step(dt)
+      tween.driver:GetScript("OnUpdate")(tween.driver, dt)
+    end
+
+    local function lingering()
+      local n = 0
+      for _ in pairs(tangle.living) do n = n + 1 end
+      return n
+    end
+
+    local function clear()
+      local d = tangle:Layer().driver
+      for _ = 1, 80 do
+        local u = d:GetScript("OnUpdate")
+        if u == nil then return end
+        u(d, 0.05)
+      end
+    end
+
+    before_each(function()
+      tangle:Init()
+      hooks.broken = false
+      hooks:InstallOn(nextPanel.proto, tween)
+      begun = {}
+      local begin = tangle.Begin
+      override(tangle, "Begin", function(self, panel, phase)
+        local run = begin(self, panel, phase)
+        table.insert(begun, { run = run, phase = phase })
+        return run
+      end)
+      apply({ Panel = { Tangle = copy(TANGLE) } })
+    end)
+
+    after_each(function()
+      tangle:Init()
+      hooks.broken = false
+      backToDefault()
+    end)
+
+    it("finds nothing wrong with the test tangle", function()
+      assert.are.same({}, tangle:Check(TANGLE))
+    end)
+
+    it("weaves the panel in where it rests and says it has shown at its Reveal's end", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.are.equal(0, bag.offset)
+      local t = 0
+      while not shownAt and t < 2 do
+        step(0.01)
+        t = t + 0.01
+      end
+      assert.are.equal("Open", begun[1].phase)
+      assert.is_true(math.abs(t - tangle:OpenTime()) < 0.02, "at " .. t)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      clear()
+      assert.are.equal(0, lingering())
+    end)
+
+    it("rots it away where it stands, hides it at Hide, the roots hauling on alone", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       clear()
       local base = bag.offset

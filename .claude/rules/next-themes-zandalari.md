@@ -17,7 +17,7 @@ and carrying it off into the sky?) be super creative here. go nuts."
 
 A new theme, key `RacesZandalari` ("Races - Zandalari Troll"; the classic theme `themes/ZandalariTroll.lua` is Sonata's, a
 separate registry). Its engine is this addon's own, the twenty-fourth `HeraldHooks.lua` drives through
-`ns.PanelEngines`. TOC order: ... Jackpot, Siphon, Avalanche, Hunt, Soar, Caravan (Races - Vulpera, next-themes-vulpera.md §50), then the hooks; `themes/next/Zandalari.lua`
+`ns.PanelEngines`. TOC order: ... Jackpot, Siphon, Avalanche, Hunt, Soar, Caravan (Races - Vulpera, next-themes-vulpera.md §50), Tangle (Races - Haranir, next-themes-haranir.md §51), then the hooks; `themes/next/Zandalari.lua`
 after `Maghar.lua`, in both TOCs. next-themes-human.md §26 has the family's contract. The hooks needed no code change,
 only their header comment. It was built after Mag'har (§48) with every finding of its and Highmountain's bug reviews as a
 requirement.

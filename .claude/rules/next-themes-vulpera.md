@@ -17,7 +17,7 @@ a fox tail flicks out of frame?) be super creative here. go nuts."
 
 A new theme, key `RacesVulpera` ("Races - Vulpera"; the classic theme `themes/Vulpera.lua` is Sonata's, a separate
 registry). Its engine is this addon's own, the twenty-fifth `HeraldHooks.lua` drives through `ns.PanelEngines`. TOC
-order: ... Avalanche, Hunt, Soar, Caravan, then the hooks; `themes/next/Vulpera.lua` after `Zandalari.lua`, in both
+order: ... Avalanche, Hunt, Soar, Caravan, Tangle (Races - Haranir, next-themes-haranir.md §51), then the hooks; `themes/next/Vulpera.lua` after `Zandalari.lua`, in both
 TOCs. next-themes-human.md §26 has the family's contract. The hooks needed no code change, only their header comment. It
 was built after Zandalari (§49) with every finding of its, Mag'har's and Highmountain's bug reviews as a requirement.
 

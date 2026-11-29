@@ -16,7 +16,7 @@ it rotting away into a pile of bones and dust that sinks into the ground?) be su
 
 A new theme, key `RacesUndead` ("Races - Undead"; the classic theme `themes/Undead.lua` is Sonata's, a separate registry).
 Its engine is this addon's own, the seventeenth `HeraldHooks.lua` drives through `ns.PanelEngines`. TOC order: Herald,
-Forge, Bloom, Gizmo, Prism, Howl, Rift, Beacon, Magma, Tide, Scrap, Brush, Hatch, Chisel, Sunfire, Wardrum, Grave, Stampede (Races - Tauren, next-themes-tauren.md §43),
+Forge, Bloom, Gizmo, Prism, Howl, Rift, Beacon, Magma, Tide, Scrap, Brush, Hatch, Chisel, Sunfire, Wardrum, Grave, Stampede (Races - Tauren, next-themes-tauren.md §43), Hex (Races - Troll, next-themes-troll.md §44),
 then the hooks; next-themes-human.md §26 has the family's contract. The hooks needed no code change, only their header comment.
 
 ### The look (`themes/next/Undead.lua`, `tools/next_undead.py`, `textures/next/Undead/`)

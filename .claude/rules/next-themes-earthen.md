@@ -17,7 +17,7 @@ into a rockslide of gemstones and rubble?) be super creative here. go nuts."
 
 A new theme, key `RacesEarthen` ("Races - Earthen"). Its engine is this addon's own, the fourteenth `HeraldHooks.lua`
 drives through `ns.PanelEngines`. TOC order: Herald, Forge, Bloom, Gizmo, Prism, Howl, Rift, Beacon, Magma, Tide, Scrap,
-Brush, Hatch, Chisel, Sunfire (Races - Blood Elf, next-themes-bloodelf.md §40), Wardrum (Races - Orc, next-themes-orc.md §41), Grave (Races - Undead, next-themes-undead.md §42), Stampede (Races - Tauren, next-themes-tauren.md §43), then the hooks; next-themes-human.md §26 has the family's contract. The hooks needed no code change,
+Brush, Hatch, Chisel, Sunfire (Races - Blood Elf, next-themes-bloodelf.md §40), Wardrum (Races - Orc, next-themes-orc.md §41), Grave (Races - Undead, next-themes-undead.md §42), Stampede (Races - Tauren, next-themes-tauren.md §43), Hex (Races - Troll, next-themes-troll.md §44), then the hooks; next-themes-human.md §26 has the family's contract. The hooks needed no code change,
 only their header comment.
 
 ### The look (`themes/next/Earthen.lua`, `tools/next_earthen.py`, `textures/next/Earthen/`)

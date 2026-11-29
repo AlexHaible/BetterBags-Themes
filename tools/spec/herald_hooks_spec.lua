@@ -91,13 +91,13 @@ for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/Forge.lua", "them
   "themes/next/Gizmo.lua", "themes/next/Prism.lua", "themes/next/Howl.lua", "themes/next/Rift.lua",
   "themes/next/Beacon.lua", "themes/next/Magma.lua", "themes/next/Tide.lua", "themes/next/Scrap.lua",
   "themes/next/Brush.lua", "themes/next/Hatch.lua", "themes/next/Chisel.lua", "themes/next/Sunfire.lua",
-  "themes/next/Wardrum.lua", "themes/next/Grave.lua", "themes/next/Stampede.lua", "themes/next/Hex.lua", "themes/next/Jackpot.lua", "themes/next/HeraldHooks.lua" }) do
+  "themes/next/Wardrum.lua", "themes/next/Grave.lua", "themes/next/Stampede.lua", "themes/next/Hex.lua", "themes/next/Jackpot.lua", "themes/next/Siphon.lua", "themes/next/HeraldHooks.lua" }) do
   assert(loadfile(THEMES .. file))("BetterBags-Themes", ns)
 end
 local herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch, chisel, sunfire, wardrum,
-  grave, stampede, hex, jackpot, hooks =
+  grave, stampede, hex, jackpot, siphon, hooks =
   ns.Herald, ns.Forge, ns.Bloom, ns.Gizmo, ns.Prism, ns.Howl, ns.Rift, ns.Beacon, ns.Magma, ns.Tide, ns.Scrap,
-  ns.Brush, ns.Hatch, ns.Chisel, ns.Sunfire, ns.Wardrum, ns.Grave, ns.Stampede, ns.Hex, ns.Jackpot, ns.HeraldHooks
+  ns.Brush, ns.Hatch, ns.Chisel, ns.Sunfire, ns.Wardrum, ns.Grave, ns.Stampede, ns.Hex, ns.Jackpot, ns.Siphon, ns.HeraldHooks
 local nextPanel = addon:GetModule("NextPanel")
 
 describe("HeraldHooks on BetterBags Next's panels", function()
@@ -261,6 +261,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     stampede:Init()
     hex:Init()
     jackpot:Init()
+    siphon:Init()
     for i = #modules, 1, -1 do ResetModuleStub(modules[i][1]) end
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
     FreshNextThemes()
@@ -922,7 +923,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
 
     it("joins the engines the hooks drive, after the herald, as the TOC loads them", function()
       assert.are.same({ herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch,
-        chisel, sunfire, wardrum, grave, stampede, hex, jackpot }, ns.PanelEngines)
+        chisel, sunfire, wardrum, grave, stampede, hex, jackpot, siphon }, ns.PanelEngines)
     end)
 
     it("forges the panel where it rests, unseen under the plate, and says it has shown at its Reveal's end", function()
@@ -1048,6 +1049,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.are.equal(herald.OnError, stampede.OnError)
       assert.are.equal(herald.OnError, hex.OnError)
       assert.are.equal(herald.OnError, jackpot.OnError)
+      assert.are.equal(herald.OnError, siphon.OnError)
       hooks:UninstallFrom(nextPanel.proto)
       assert.is_nil(forge.OnError)
       assert.is_nil(herald.OnError)
@@ -1069,6 +1071,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.is_nil(stampede.OnError)
       assert.is_nil(hex.OnError)
       assert.is_nil(jackpot.OnError)
+      assert.is_nil(siphon.OnError)
       hooks:InstallOn(nextPanel.proto, tween)
       assert.is_function(forge.OnError)
       assert.is_function(bloom.OnError)
@@ -2926,6 +2929,129 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     end)
 
     it("blows it up where it stands, hides it at Hide, the coins raining on alone", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      local base = bag.offset
+      bag:Hide(ctx())
+      assert.are.equal("Close", begun[#begun].phase)
+      step(0.2)
+      assert.are.equal(base, bag.offset)
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
+      step(0.12)
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      bag:Show(ctx())
+      assert.are.equal(0, lingering(), "given back as it opens again")
+    end)
+
+    it("mirrors on the bank", function()
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      step(0.3)
+      assert.is_true(begun[1].run.mirrored)
+    end)
+  end)
+
+  -- The Races - Nightborne theme's engine (ns.Siphon, Siphon.lua) through the same hooks.
+  describe("traced into being by ley lines, siphoned into a goblet of arcwine (Panel.Siphon)", function()
+    local SIPHON = {
+      Open = {
+        Reveal = { 0.76, 0.95 },
+        Away = { 0.95, 1.1 },
+        Margin = 40,
+        Spark = { Texture = "Glow", Color = "White", Size = 48, Time = { 0, 0.1 } },
+        Lines = { Texture = "Glow", Head = "Glow", Color = "White", Width = 24, Trail = 1,
+          Time = { 0.03, 0.42 }, Glow = 0.9, HeadSize = 40 },
+        Flare = { Texture = "Glow", Sigil = "Glow", Color = "White", SigilColor = "White",
+          Size = 120, Time = { 0.42, 0.62 } },
+        Veins = { Texture = "Glow", Color = "White", Count = 2, Width = 8, Time = { 0.42, 0.64 } },
+        Fill = { Texture = "Glow", Color = "White", Tile = 256, Cell = 64, Time = { 0.3, 0.74 },
+          Tint = "White" },
+        Motes = { Texture = "Glow", Colors = { "White" }, Count = 2, Size = { 8, 18 },
+          Life = { 0.4, 0.8 }, Drift = 60 },
+      },
+      Close = {
+        Hide = 0.3,
+        Vanish = { 0.12, 0.3 },
+        Margin = 40,
+        Body = { Texture = "Glow", Color = "White", Tile = 256, In = { 0, 0.12 }, Cell = 56, Jitter = 0.25 },
+        Goblet = { Texture = "Glow", Glow = "Glow", Color = "White", GlowColor = "White",
+          Size = 120, MaxShare = 0.5, Mouth = { 0.16, 0.08, 0.84 }, Bowl = { 0.10, 0.46 }, Foot = 0.96, In = { 0, 0.2 },
+          Out = { 1.45, 1.65 } },
+        Siphon = { Time = { 0.3, 1.2 }, Turns = 2, Stretch = 1.8, Tint = "White", Wisp = "Glow" },
+        Stream = { Texture = "Glow", Color = "White", Width = 10, Time = { 0.32, 1.25 } },
+        Wine = { Texture = "Glow", Meniscus = "Glow", Color = "White", MeniscusColor = "White" },
+        Glow = { Time = { 1.2, 1.45 }, Shimmer = 0.3, Gleam = "Glow", GleamColor = "White" },
+        Motes = { Texture = "Glow", Colors = { "White" }, Count = 2, Size = { 5, 12 },
+          Life = { 0.4, 0.8 }, Rise = 70 },
+      },
+    }
+    local begun
+
+    local function step(dt)
+      tween.driver:GetScript("OnUpdate")(tween.driver, dt)
+    end
+
+    local function lingering()
+      local n = 0
+      for _ in pairs(siphon.living) do n = n + 1 end
+      return n
+    end
+
+    local function clear()
+      local d = siphon:Layer().driver
+      for _ = 1, 80 do
+        local u = d:GetScript("OnUpdate")
+        if u == nil then return end
+        u(d, 0.05)
+      end
+    end
+
+    before_each(function()
+      siphon:Init()
+      hooks.broken = false
+      hooks:InstallOn(nextPanel.proto, tween)
+      begun = {}
+      local begin = siphon.Begin
+      override(siphon, "Begin", function(self, panel, phase)
+        local run = begin(self, panel, phase)
+        table.insert(begun, { run = run, phase = phase })
+        return run
+      end)
+      apply({ Panel = { Siphon = copy(SIPHON) } })
+    end)
+
+    after_each(function()
+      siphon:Init()
+      hooks.broken = false
+      backToDefault()
+    end)
+
+    it("finds nothing wrong with the test siphon", function()
+      assert.are.same({}, siphon:Check(SIPHON))
+    end)
+
+    it("traces the panel in where it rests and says it has shown at its Reveal's end", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.are.equal(0, bag.offset)
+      local t = 0
+      while not shownAt and t < 2 do
+        step(0.01)
+        t = t + 0.01
+      end
+      assert.are.equal("Open", begun[1].phase)
+      assert.is_true(math.abs(t - siphon:OpenTime()) < 0.02, "at " .. t)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      clear()
+      assert.are.equal(0, lingering())
+    end)
+
+    it("siphons it where it stands, hides it at Hide, the goblet glowing on alone", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       clear()
       local base = bag.offset

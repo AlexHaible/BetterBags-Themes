@@ -17,7 +17,7 @@ hexed into a frog that hops away?) be super creative here. go nuts."
 A new theme, key `RacesTroll` ("Races - Troll"; the classic theme `themes/Troll.lua` is Sonata's, a separate registry).
 Its engine is this addon's own, the nineteenth `HeraldHooks.lua` drives through `ns.PanelEngines`. TOC order: Herald,
 Forge, Bloom, Gizmo, Prism, Howl, Rift, Beacon, Magma, Tide, Scrap, Brush, Hatch, Chisel, Sunfire, Wardrum, Grave,
-Stampede, Hex, then the hooks; next-themes-human.md §26 has the family's contract. The hooks needed no code change, only
+Stampede, Hex, Jackpot (Races - Goblin, next-themes-goblin.md §45), then the hooks; next-themes-human.md §26 has the family's contract. The hooks needed no code change, only
 their header comment. It was built after Tauren (§43) with every finding of Tauren's four bug reviews as a requirement.
 
 ### The look (`themes/next/Troll.lua`, `tools/next_troll.py`, `textures/next/Troll/`)

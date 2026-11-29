@@ -16,7 +16,7 @@ axe cleaving it in half?) be super creative here. go nuts."
 
 A new theme, key `RacesOrc` ("Races - Orc"; the classic theme `themes/Orc.lua` is Sonata's, a separate registry). Its
 engine is this addon's own, the sixteenth `HeraldHooks.lua` drives through `ns.PanelEngines`. TOC order: Herald, Forge,
-Bloom, Gizmo, Prism, Howl, Rift, Beacon, Magma, Tide, Scrap, Brush, Hatch, Chisel, Sunfire, Wardrum, Grave (Races - Undead, next-themes-undead.md §42), Stampede (Races - Tauren, next-themes-tauren.md §43), Hex (Races - Troll, next-themes-troll.md §44), then the hooks;
+Bloom, Gizmo, Prism, Howl, Rift, Beacon, Magma, Tide, Scrap, Brush, Hatch, Chisel, Sunfire, Wardrum, Grave (Races - Undead, next-themes-undead.md §42), Stampede (Races - Tauren, next-themes-tauren.md §43), Hex (Races - Troll, next-themes-troll.md §44), Jackpot (Races - Goblin, next-themes-goblin.md §45), then the hooks;
 next-themes-human.md §26 has the family's contract. The hooks needed no code change, only their header comment.
 
 ### The look (`themes/next/Orc.lua`, `tools/next_orc.py`, `textures/next/Orc/`)

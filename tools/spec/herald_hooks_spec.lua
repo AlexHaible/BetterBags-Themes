@@ -91,13 +91,13 @@ for _, file in ipairs({ "themes/next/Herald.lua", "themes/next/Forge.lua", "them
   "themes/next/Gizmo.lua", "themes/next/Prism.lua", "themes/next/Howl.lua", "themes/next/Rift.lua",
   "themes/next/Beacon.lua", "themes/next/Magma.lua", "themes/next/Tide.lua", "themes/next/Scrap.lua",
   "themes/next/Brush.lua", "themes/next/Hatch.lua", "themes/next/Chisel.lua", "themes/next/Sunfire.lua",
-  "themes/next/Wardrum.lua", "themes/next/Grave.lua", "themes/next/Stampede.lua", "themes/next/Hex.lua", "themes/next/HeraldHooks.lua" }) do
+  "themes/next/Wardrum.lua", "themes/next/Grave.lua", "themes/next/Stampede.lua", "themes/next/Hex.lua", "themes/next/Jackpot.lua", "themes/next/HeraldHooks.lua" }) do
   assert(loadfile(THEMES .. file))("BetterBags-Themes", ns)
 end
 local herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch, chisel, sunfire, wardrum,
-  grave, stampede, hex, hooks =
+  grave, stampede, hex, jackpot, hooks =
   ns.Herald, ns.Forge, ns.Bloom, ns.Gizmo, ns.Prism, ns.Howl, ns.Rift, ns.Beacon, ns.Magma, ns.Tide, ns.Scrap,
-  ns.Brush, ns.Hatch, ns.Chisel, ns.Sunfire, ns.Wardrum, ns.Grave, ns.Stampede, ns.Hex, ns.HeraldHooks
+  ns.Brush, ns.Hatch, ns.Chisel, ns.Sunfire, ns.Wardrum, ns.Grave, ns.Stampede, ns.Hex, ns.Jackpot, ns.HeraldHooks
 local nextPanel = addon:GetModule("NextPanel")
 
 describe("HeraldHooks on BetterBags Next's panels", function()
@@ -260,6 +260,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     grave:Init()
     stampede:Init()
     hex:Init()
+    jackpot:Init()
     for i = #modules, 1, -1 do ResetModuleStub(modules[i][1]) end
     for i = #createdStubs, 1, -1 do ResetModuleStub(createdStubs[i]) end
     FreshNextThemes()
@@ -921,7 +922,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
 
     it("joins the engines the hooks drive, after the herald, as the TOC loads them", function()
       assert.are.same({ herald, forge, bloom, gizmo, prism, howl, rift, beacon, magma, tide, scrap, brush, hatch,
-        chisel, sunfire, wardrum, grave, stampede, hex }, ns.PanelEngines)
+        chisel, sunfire, wardrum, grave, stampede, hex, jackpot }, ns.PanelEngines)
     end)
 
     it("forges the panel where it rests, unseen under the plate, and says it has shown at its Reveal's end", function()
@@ -1046,6 +1047,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.are.equal(herald.OnError, grave.OnError)
       assert.are.equal(herald.OnError, stampede.OnError)
       assert.are.equal(herald.OnError, hex.OnError)
+      assert.are.equal(herald.OnError, jackpot.OnError)
       hooks:UninstallFrom(nextPanel.proto)
       assert.is_nil(forge.OnError)
       assert.is_nil(herald.OnError)
@@ -1066,6 +1068,7 @@ describe("HeraldHooks on BetterBags Next's panels", function()
       assert.is_nil(grave.OnError)
       assert.is_nil(stampede.OnError)
       assert.is_nil(hex.OnError)
+      assert.is_nil(jackpot.OnError)
       hooks:InstallOn(nextPanel.proto, tween)
       assert.is_function(forge.OnError)
       assert.is_function(bloom.OnError)
@@ -2798,6 +2801,131 @@ describe("HeraldHooks on BetterBags Next's panels", function()
     end)
 
     it("hexes it where it stands, hides it at Hide, the frog going on alone", function()
+      local bag = opened(function(c) return nextBag:Create(c) end)
+      clear()
+      local base = bag.offset
+      bag:Hide(ctx())
+      assert.are.equal("Close", begun[#begun].phase)
+      step(0.2)
+      assert.are.equal(base, bag.offset)
+      local alpha = bag.frame:GetAlpha()
+      assert.is_true(alpha > 0 and alpha < 1, "fading: " .. alpha)
+      step(0.12)
+      assert.is_false(bag.frame:IsShown())
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      bag:Show(ctx())
+      assert.are.equal(0, lingering(), "given back as it opens again")
+    end)
+
+    it("mirrors on the bank", function()
+      local bank = nextBank:Create(ctx())
+      bank:Show(ctx())
+      step(0.3)
+      assert.is_true(begun[1].run.mirrored)
+    end)
+  end)
+
+  -- The Races - Goblin theme's engine (ns.Jackpot, Jackpot.lua) through the same hooks.
+  describe("paid out of a slot machine's jackpot, blown up by a rocket in a rain of gold (Panel.Jackpot)", function()
+    local JACKPOT = {
+      Open = {
+        Reveal = { 0.8, 0.95 },
+        Away = { 0.95, 1.08 },
+        Margin = 40,
+        Cabinet = { Texture = "Glow", Bulbs = "Glow", BulbsB = "Glow", Color = "White",
+          BulbColor = "White", Size = 200, MaxShare = 0.6, Window = { 0.14, 0.34, 0.72, 0.58 },
+          Tray = { 0.26, 0.80, 0.62, 0.88 }, In = { 0, 0.14 }, Out = { 0.62, 0.8 } },
+        Lever = { Texture = "Glow", Color = "White", Pivot = { 0.92, 0.52 }, Hub = { 0.5, 0.9 }, Tall = 0.55,
+          Time = { 0.03, 0.24 }, Swing = 60 },
+        Reels = { Texture = "Glow", Blur = "Glow", Color = "White", Gap = 0.02, Symbols = 8,
+          Jackpot = 1, Time = { 0, 0.44 }, Stops = { 0.24, 0.34, 0.44 }, Speed = 24, Bounce = 0.3 },
+        Jackpot = { Time = { 0.44, 0.62 }, Flash = "Glow", Color = "White", Alpha = 0.9, Shake = 5, Hop = 0.06,
+          Glint = "Glow", GlintColor = "White", Glints = 2, GlintSize = { 14, 26 } },
+        Coins = { Texture = "Glow", Frames = 4, Color = "White", Count = 2, Size = { 16, 26 },
+          Life = { 1.0, 1.4 }, Speed = { 700, 1100 }, Gravity = 2600, Spin = 12 },
+        Payout = { Texture = "Glow", Color = "White", Tile = 256, Time = { 0.47, 0.8 }, Overshoot = 0.04 },
+      },
+      Close = {
+        Hide = 0.3,
+        Vanish = { 0.12, 0.3 },
+        Margin = 40,
+        Body = { Texture = "Glow", Color = "White", Tile = 256, In = { 0, 0.12 }, Cell = 56, Jitter = 0.3 },
+        Rocket = { Texture = "Glow", Flame = "Glow", Color = "White", FlameColor = "White", Size = 110,
+          MaxShare = 0.5, Nose = 0.04, Tail = 0.84, Time = { 0.04, 0.36 }, Wobble = 10 },
+        Blast = { Flash = "Glow", Ring = "Glow", Color = "White", RingColor = "White", Time = { 0.36, 0.6 },
+          Size = 1.0, Shake = 6 },
+        Debris = { Fly = { 200, 420 }, Spin = 540, Gravity = 1500, Life = { 0.35, 0.55 } },
+        Rain = { Texture = "Glow", Frames = 4, Color = "White", Glint = "Glow", GlintColor = "White",
+          Count = 2, Size = { 16, 26 }, Time = { 0.5, 1.2 }, Gravity = 2400, Bounce = 0.15, Settle = 0.3 },
+        Smoke = { Texture = "Glow", Colors = { "White" }, Alpha = 0.7, Count = 2, Size = { 50, 110 },
+          Life = 0.7, Rise = 60, Drift = 70, Growth = 1.8 },
+      },
+    }
+    local begun
+
+    local function step(dt)
+      tween.driver:GetScript("OnUpdate")(tween.driver, dt)
+    end
+
+    local function lingering()
+      local n = 0
+      for _ in pairs(jackpot.living) do n = n + 1 end
+      return n
+    end
+
+    local function clear()
+      local d = jackpot:Layer().driver
+      for _ = 1, 80 do
+        local u = d:GetScript("OnUpdate")
+        if u == nil then return end
+        u(d, 0.05)
+      end
+    end
+
+    before_each(function()
+      jackpot:Init()
+      hooks.broken = false
+      hooks:InstallOn(nextPanel.proto, tween)
+      begun = {}
+      local begin = jackpot.Begin
+      override(jackpot, "Begin", function(self, panel, phase)
+        local run = begin(self, panel, phase)
+        table.insert(begun, { run = run, phase = phase })
+        return run
+      end)
+      apply({ Panel = { Jackpot = copy(JACKPOT) } })
+    end)
+
+    after_each(function()
+      jackpot:Init()
+      hooks.broken = false
+      backToDefault()
+    end)
+
+    it("finds nothing wrong with the test jackpot", function()
+      assert.are.same({}, jackpot:Check(JACKPOT))
+    end)
+
+    it("pays the panel out where it rests and says it has shown at its Reveal's end", function()
+      local bag = nextBag:Create(ctx())
+      local shownAt
+      bag:Show(ctx(), nil, function() shownAt = true end)
+      assert.are.equal(0, bag.offset)
+      local t = 0
+      while not shownAt and t < 2 do
+        step(0.01)
+        t = t + 0.01
+      end
+      assert.are.equal("Open", begun[1].phase)
+      assert.is_true(math.abs(t - jackpot:OpenTime()) < 0.02, "at " .. t)
+      assert.are.equal(1, bag.frame:GetAlpha())
+      assert.are.equal(1, lingering())
+      clear()
+      assert.are.equal(0, lingering())
+    end)
+
+    it("blows it up where it stands, hides it at Hide, the coins raining on alone", function()
       local bag = opened(function(c) return nextBag:Create(c) end)
       clear()
       local base = bag.offset

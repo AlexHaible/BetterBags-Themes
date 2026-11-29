@@ -24,8 +24,10 @@ local _, ns = ...
 -- theme), ns.Grave (Grave.lua, Panel.Grave: risen out of a grave in green plague mist, rotted away into a pile of bones
 -- and dust that sinks into the ground, the Races - Undead theme), ns.Stampede (Stampede.lua, Panel.Stampede: a totem
 -- pole rising and painted hide stretching taut from it, trampled into the dust by a stampede of spirit kodos, the
--- Races - Tauren theme) and ns.Hex (Hex.lua, Panel.Hex: spat out in green smoke by a cackling voodoo mask, hexed into a
--- frog that hops away, the Races - Troll theme). Each engine joins
+-- Races - Tauren theme), ns.Hex (Hex.lua, Panel.Hex: spat out in green smoke by a cackling voodoo mask, hexed into a
+-- frog that hops away, the Races - Troll theme) and ns.Jackpot (Jackpot.lua, Panel.Jackpot: paid out of a slot machine
+-- that hits the jackpot in a fountain of coins, blown up by a goblin rocket in a rain of gold, the Races - Goblin
+-- theme). Each engine joins
 -- ns.PanelEngines as the TOC loads it, and has the same contract (Opens, Closes, OpenTime, CloseTime, Begin,
 -- ReleasePanel, Init, OnError; a run's Unfold, Raise, Linger, Release); the first engine in that list whose theme
 -- part opens (or closes) takes the phase. Below, "the herald" is whichever engine it is.

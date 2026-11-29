@@ -17,7 +17,7 @@ down and carried away by a pack of charging wolves?) be super creative here. go 
 
 A new theme, key `RacesMaghar` ("Races - Mag'har Orc"; the classic theme `themes/MagharOrc.lua` is Sonata's, a separate
 registry). Its engine is this addon's own, the twenty-third `HeraldHooks.lua` drives through `ns.PanelEngines`. TOC
-order: ... Jackpot, Siphon, Avalanche, Hunt, Soar (Races - Zandalari Troll, next-themes-zandalari.md §49), Caravan (Races - Vulpera, next-themes-vulpera.md §50), Tangle (Races - Haranir, next-themes-haranir.md §51), Glaze (Aero Glass, next-themes-aeroglass.md §52), Genie (MacOS - Light, next-themes-macoslight.md §53), Expose (MacOS - Dark, next-themes-macosdark.md §54), then the hooks; `themes/next/Maghar.lua` after `Highmountain.lua`, in both
+order: ... Jackpot, Siphon, Avalanche, Hunt, Soar (Races - Zandalari Troll, next-themes-zandalari.md §49), Caravan (Races - Vulpera, next-themes-vulpera.md §50), Tangle (Races - Haranir, next-themes-haranir.md §51), Glaze (Aero Glass, next-themes-aeroglass.md §52), Genie (MacOS - Light, next-themes-macoslight.md §53), Expose (MacOS - Dark, next-themes-macosdark.md §54), Gilt (Art Deco, next-themes-artdeco.md §55), then the hooks; `themes/next/Maghar.lua` after `Highmountain.lua`, in both
 TOCs. next-themes-human.md §26 has the family's contract. The hooks needed no code change, only their header comment.
 It was built after Highmountain (§47) with every finding of the Troll, Tauren, Goblin, Nightborne and Highmountain bug
 reviews as a requirement.

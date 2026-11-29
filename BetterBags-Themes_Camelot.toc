@@ -102,6 +102,7 @@ themes/next/Tangle.lua
 themes/next/Glaze.lua
 themes/next/Genie.lua
 themes/next/Expose.lua
+themes/next/Gilt.lua
 themes/next/HeraldHooks.lua
 themes/next/NightElf.lua
 themes/next/Human.lua
@@ -132,6 +133,7 @@ themes/next/Haranir.lua
 themes/next/AeroGlass.lua
 themes/next/MacOSLight.lua
 themes/next/MacOSDark.lua
+themes/next/ArtDeco.lua
 
 #@debug@
 ## Version: DEV

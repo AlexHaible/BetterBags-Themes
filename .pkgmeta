@@ -10,3 +10,6 @@ required-dependencies:
 ignore:
   - BetterBagsThemes.png
   - tools
+  - .claude
+  - CLAUDE.md
+  - .luacheckrc

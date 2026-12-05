@@ -436,6 +436,13 @@ function howl:Begin(panel, phase)
     -- its shreds came up solid over a faint bag).
     strength = panel.frame and panel.frame:GetAlpha() or 1,
   }, { __index = runProto })
+  -- Where the panel's own fill starts, the origin of its art's tiling (BetterBags next/panel.lua FillRect).
+  if type(panel.FillRect) == "function" then
+    local fl, ft = panel:FillRect()
+    if type(fl) == "number" and type(ft) == "number" then
+      run.fillLeft, run.fillTop = fl, ft
+    end
+  end
   local ok, err = pcall(phase == "Open" and run.beginOpen or run.beginClose, run)
   if not ok then
     run:Release()
@@ -660,10 +667,13 @@ function runProto:shred(Sh, poly, strip, tile, shift, nx, ny, dx, dy)
   local s = self.s
   local cx, cy = 0, 0
   for _, p in ipairs(poly) do
-    -- From the body's left as it is drawn, so a mirrored panel's art is not flipped (found by the bug review).
-    local fromLeft = self.mirrored and self.bodyLeft + self.w - p.x or p.x - self.bodyLeft
+    -- From where the panel's own fill starts on the screen (its FillRect: past a docked body's edge), else the body's
+    -- top left, as drawn, so a mirrored panel's art is not flipped (found by the bug review) and the shreds take over
+    -- from the fill seamlessly.
+    local fl, ft = self.fillLeft or self.bodyLeft, self.fillTop or self.bodyTop
+    local fromLeft = (self.mirrored and 2 * self.axis - p.x or p.x) - fl
     p.u = fromLeft / (tile or self.w)
-    p.v = (self.bodyTop - p.y) / (tile or self.h)
+    p.v = (ft - p.y) / (tile or self.h)
     cx, cy = cx + p.x / #poly, cy + p.y / #poly
   end
   local textures = {}

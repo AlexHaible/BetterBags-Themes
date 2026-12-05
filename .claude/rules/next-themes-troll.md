@@ -134,7 +134,7 @@ cut.
 
 ### Coverage
 
-- `tools/spec/hex_spec.lua` (72; about 4 minutes): loading the shipped theme; `Check`; the layer; the mask swelling in,
+- `tools/spec/hex_spec.lua` (73; about 4 minutes): loading the shipped theme; `Check`; the layer; the mask swelling in,
   sized by `MaxShare` on a small bag, its eyes; the cackle's chomps, lean and shake dying, inside the body grown by
   `Margin`; the spit growing from the mouth to the body's rect, overshooting within `Margin`, its art where it lies at rest
   and tiled as the theme's fill, both sides; smoke and sparks seen and held; the reveal; lingering and `ClearTime`; the
@@ -187,6 +187,10 @@ leading part was already cut at the top of the arc. The frog is no longer cut at
 meets the body grown by `Margin`, and it fades evenly by time before then (the worst drop now 0.28 a frame). On bodies
 12 to 40 wide its spot stays inside the body and `MIN_HOP` gives way. The frame tests sample every tenth of a part (they
 compared each part's strongest end before). The fix removed state rather than adding it, and was not reviewed again.
+
+### The tiling origin
+
+Found by the Windshaper review (§57), fixed test-first (the test seen red): the spat bag and the hexed body's cells tiled the body's art from the body's top left, while BetterBags tiles `Panel.Fill` from the fill's own corner (`panel:FillRect()`, BetterBags next/panel.lua; OVERREACH past a docked full bag's screen edge on the LEFT, and moved by `FillInsets`), so on the bank the art jumped as the run handed over to the panel or took over from it. `runProto:art` now tiles from the fill's corner on the screen (never mirrored), else the body's (a panel without `FillRect`, or one returning nil), as Tempest does (§57). The test (`hex_spec.lua`, "tiles the spat bag and the body's cells from where the panel's own fill starts ...") checks every body-art piece's texture coordinates at its corners against a fill corner moved off the body's on both sides and above its top, both sides, both phases; a run ignoring the fill's top, or tiling from the body's left, fails it (each mutant seen red). No other piece uses `art`.
 
 ### Not done, not known
 

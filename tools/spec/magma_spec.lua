@@ -1237,4 +1237,51 @@ describe("ns.Magma", function()
       assert.is_nil(driver():GetScript("OnUpdate"))
     end)
   end)
+
+  -- The bank: a full bag docked at the screen's left edge has its fill (panel.fill, which BetterBags tiles with
+  -- Panel.Fill) reaching past the body's edge (BetterBags next/panel.lua panelProto:FillRect), and the client tiles the
+  -- fill's art from the fill's own top left: what carries the body's art tiles from there too, or it jumps at the
+  -- handover. Without a FillRect (or one that says nil) it tiles from the body's corner.
+  describe("on the bank", function()
+    it("tiles the columns from where the panel's own fill starts (its FillRect: past a docked body's edge), "
+      .. "else from the body's corner", function()
+      for _, side in ipairs({ "LEFT", "RIGHT" }) do
+        for _, phase in ipairs({ "Close" }) do
+          for _, rect in ipairs({ "fill", "none", "nil" }) do
+            local panel = panelOn(side)
+            local fl, ft = side == "LEFT" and L - 37 or L - 3, T - 5
+            if rect == "fill" then
+              panel.FillRect = function() return fl, ft, 400 + 40, 600 end
+            else
+              fl, ft = L, T
+              if rect == "nil" then
+                panel.FillRect = function() return nil end
+              end
+            end
+            local run = magma:Begin(panel, phase)
+            local function body()
+              local out = {}
+              run:Raise(0.12)
+              for _, col in ipairs(run.columns) do table.insert(out, col.texture) end
+              return out
+            end
+            local seen = 0
+            for _, t in ipairs(body()) do
+              if t:IsShown() then
+                seen = seen + 1
+                local c, uv = corners(t), { t:GetTexCoord() }
+                for k = 1, 4 do
+                  local what = side .. " " .. phase .. " " .. rect .. " corner " .. k
+                  assert.is_true(near(uv[2 * k - 1], (c[k][1] - fl) / 200, 1e-6), what .. " across")
+                  assert.is_true(near(uv[2 * k], (ft - c[k][2]) / 200, 1e-6), what .. " down")
+                end
+              end
+            end
+            assert.is_true(seen > 0, side .. " " .. phase .. " " .. rect .. ": something drawn")
+            run:Release()
+          end
+        end
+      end
+    end)
+  end)
 end)

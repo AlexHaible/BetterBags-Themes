@@ -180,7 +180,7 @@ The open stays inside BetterBags' 1 s bank wait.
 
 ### Coverage
 
-**`tools/spec/siphon_spec.lua`** (69 tests). It loads the shipped `Panel.Siphon` from `Nightborne.lua` (`local
+**`tools/spec/siphon_spec.lua`** (70 tests). It loads the shipped `Panel.Siphon` from `Nightborne.lua` (`local
 NIGHTBORNE`). It covers:
 - Check;
 - every part's place and timing;
@@ -229,6 +229,10 @@ total order with no NaN on bodies of nothing), the speed bound with Turns 2 (441
 the wider lines (0.139 at 60 fps, 0.278 at 30). It found one bug, fixed test-first: fix 4 made the slosh jump from level
 to full at an arrival (2.8 units on a full bag). Each arrival's slosh now comes in over `FADE_TIME`; the wine test fails on
 any step over that rate.
+
+### The tiling origin
+
+Found by the Windshaper review (§57), fixed test-first (the test seen red): the fill's cells and the body's cells (`lattice`) tiled the body's art from the body's top left, while BetterBags tiles `Panel.Fill` from the fill's own corner (`panel:FillRect()`, BetterBags next/panel.lua; OVERREACH past a docked full bag's screen edge on the LEFT, and moved by `FillInsets`), so on the bank the art jumped as the run handed over to the panel or took over from it. `runProto:art` now tiles from the fill's corner on the screen (never mirrored), else the body's (a panel without `FillRect`, or one returning nil), as Tempest does (§57). The test (`siphon_spec.lua`, "tiles the fill's cells and the body's cells from where the panel's own fill starts ...") checks every body-art piece's texture coordinates at its corners against a fill corner moved off the body's on both sides and above its top, both sides, both phases; a run ignoring the fill's top, or tiling from the body's left, fails it (each mutant seen red). No other piece uses `art`.
 
 ### Not done, not known
 

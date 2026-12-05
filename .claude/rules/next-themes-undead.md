@@ -127,7 +127,7 @@ little mist rises. The panel fades over `Vanish` and hides at `Hide`.
 
 ### Coverage
 
-- `tools/spec/grave_spec.lua` (77; about 8 minutes, most of it the every-0.0005 s sweeps): loading the shipped theme;
+- `tools/spec/grave_spec.lua` (78; about 8 minutes, most of it the every-0.0005 s sweeps): loading the shipped theme;
   `Check`; the layer; the rise cut at the ground, lurching, tilt and wobble dying, resting at its end; soil, mist and wisps
   seen and held in; the reveal; lingering and `ClearTime`; the rot's cells darkening, slumping and stained, falling each at
   its own time and drifting either way; bones landing in a heap on the ground and resting; dust; the sink cut at the ground
@@ -163,6 +163,10 @@ each cell's sag by it (every quad at NaN). Fixed test-first (the zero-size test 
 mutants showed the two halves of fix 1 hid each other in the tests; the two tests above each fail on their own mutant.
 **Left as it is:** the pull lands a pulled bone straight down at its cell (it never fires at the shipped numbers);
 `Count` and `Cell` have no upper bound past the 160-cell cap (as the siblings').
+
+### The tiling origin
+
+Found by the Windshaper review (§57), fixed test-first (the test seen red): the rising slab and the rotting cells tiled the body's art from the body's top left, while BetterBags tiles `Panel.Fill` from the fill's own corner (`panel:FillRect()`, BetterBags next/panel.lua; OVERREACH past a docked full bag's screen edge on the LEFT, and moved by `FillInsets`), so on the bank the art jumped as the run handed over to the panel or took over from it. `runProto:art` now tiles from the fill's corner on the screen (never mirrored), else the body's (a panel without `FillRect`, or one returning nil), as Tempest does (§57). The test (`grave_spec.lua`, "tiles the slab and the rotting cells from where the panel's own fill starts ...") checks every body-art piece's texture coordinates at its corners against a fill corner moved off the body's on both sides and above its top, both sides, both phases; a run ignoring the fill's top, or tiling from the body's left, fails it (each mutant seen red). The grave earth bands (open and sink) also take their `u` from `art`, so they share the origin: a fixed phase shift of art that never hands over to the fill.
 
 ### Not done, not known
 

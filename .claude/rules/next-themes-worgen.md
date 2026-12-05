@@ -98,7 +98,8 @@ does not walk; `tools/spec/howl_spec.lua` resolves every shipped theme's.
   `Length` from a place of its own, each cut's two ends moved up to `Jitter` of a Length along the strip, every piece
   cut to the body (Sutherland-Hodgman, a corner on the one before dropped): convex pieces tiling the body exactly, drawn
   as a quad when four-cornered, else as triangles from the first corner, the body's art on them (`Tile` units to a
-  repeat from the body's left as drawn, so not flipped on a mirrored panel; loaded `REPEAT` both ways). They come up over
+  repeat from where the panel's own fill starts on the screen, `panel:FillRect()`, else the body's top left, as drawn,
+  so not flipped on a mirrored panel; loaded `REPEAT` both ways). They come up over
   `In`, at the strength the panel had as it began to close (a bag closed part shown), as the panel fades over `Vanish`,
   hidden at `Hide`. From
   `Fall[1]` plus up to `Stagger`, each flies away from the first rake's middle line (at least 0.6 of `Push`, and up to
@@ -113,7 +114,7 @@ inner side) and 0.18 (crossing it); the bag hidden at 0.36; its shreds (150 long
 
 ### Coverage
 
-- `tools/spec/howl_spec.lua` (52): loading; `Check` (whole, unknown keys and non-tables, the budget and `Vanish` by
+- `tools/spec/howl_spec.lua` (53): loading; `Check` (whole, unknown keys and non-tables, the budget and `Vanish` by
   `Hide`, every window, range, envelope, count and size, staggers, the rakes, what each part hangs on, the shreds' times
   against the panel's, art for every part, few parts, every shipped theme and its palette names); the say, times, clear times, keys; the layer; out of the fog (the reveal, the
   puffs over the whole body, rolling in from beyond the nearer side, parting from the middle out, their colors, the moon
@@ -121,7 +122,8 @@ inner side) and 0.18 (crossing it); the bag hidden at 0.36; its shreds (150 long
   lingering, a theme going); torn to shreds (the fade, the eyes before the claws, each rake's marks along it, Gap apart,
   Reach past the body, drawn in and fading, the shreds tiling the body between the rake's lines with no corner twice,
   their art at its own scale, flying apart and falling, turning about their middles, mirrored, the right way round, the
-  panel's scale, lingering; eyes kept inside a short body; a bag closed part shown; the art unflipped on the left); runs
+  panel's scale, lingering; eyes kept inside a short body; a bag closed part shown; the art unflipped on the left; the
+  art tiled from the panel's own fill's corner); runs
   (a failed `Begin` giving back what it took, counted against the layer).
 - `tools/spec/herald_hooks_spec.lua` (51, 3 new): on BetterBags' real backpack and bank: out of the fog where it rests
   and saying it has shown at its Reveal's end; torn where it stands, hidden at `Hide`, the shreds lingering and given back
@@ -150,13 +152,20 @@ An independent review of `Howl.lua` and its theme data (each finding reproduced)
    (now it does).
 
 Left as they are: the shreds' corners are new tables each frame (measured with the textures stubbed: about 130 KB a frame
-on the right and 250 KB on the left for about 1.1 s: garbage, not a bug, as Prism's); the shreds' damask is phased from
-the body's corner, not the panel's fill's (below). Not ours, noted: Prism's shards likely share finding 2 (unchecked).
+on the right and 250 KB on the left for about 1.1 s: garbage, not a bug, as Prism's). Not ours, noted: Prism's shards
+likely share finding 2 (unchecked).
+
+### The tiling origin
+
+The shreds' damask now tiles from the panel's own fill's corner (`panel:FillRect()`, read once in `Begin`; it reaches
+OVERREACH past a docked full bag's screen edge, and a `Panel.Fill` inset moves it), else the body's top left, as
+Tempest (next-themes-windshaperskyborne.md §57) does, so on a docked bank the art no longer jumps where the shreds take
+over from the panel. A panel without `FillRect`, or with it returning nil, keeps the body's corner. Covered by
+`tools/spec/howl_spec.lua` ("tiles the shreds' art from where the panel's own fill starts"): a docked full bag on
+both sides, its fill's corner off the body's on both sides and above its top; seen red on the left first, and a run
+ignoring the fill's top, using the body's left, or not mirroring fails it.
 
 ### Not done, not known
 
 - **Not seen in game**: the look, the font, the cost of a run, the rain through `Panel.Snow` on a race theme.
-- **The shreds' art against the panel's**: the panel's fill tiles from its own corner (and a docked full panel's fill
-  reaches past the body), the shreds' from the body's left and top, so the damask may jump a little where the shreds
-  take over; the claws strike over it and the panel fades under it.
 - **The cost of a run**: a full bag's close takes about 160 to 220 textures (110 to 160 shreds), its open about 35.

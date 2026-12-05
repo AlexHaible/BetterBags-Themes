@@ -106,9 +106,18 @@ Its header comment describes every part; in short:
   TRAVEL_SPEED, no strength step over 0.3, no quad inside out, no NaN, nothing off screen or outside the room,
   ClearTime an upper bound, the grab never before Vanish's end.
 
+**The tiling origin** (found by the Windshaper review, §57; fixed test-first, the test seen red on the left): Soar's
+body art (the rising window's cells, the sheet's) was tiled from the body's top left (its screen left on a mirrored
+panel), while BetterBags tiles `Panel.Fill` from the fill's own corner (`panel:FillRect()`: OVERREACH past a docked full
+bag's screen edge, moved by a Fill inset), so the bank's art jumped at the hand-overs. `runProto:art` now tiles from the
+fill's corner (else the body's: no `FillRect`, or none yet), as Tempest does, so a docked bank's art no longer jumps.
+Test: `tools/spec/soar_spec.lua` "the bank's fill": every shown piece with the body's art, at rest, on a full bag on
+both sides, both phases, the fill's corner off the body's on both sides and below its top; ignoring the fill's top,
+using the body's left, or keeping the old mirrored sum on the LEFT each fails it (seen red).
+
 ### Coverage
 
-- `tools/spec/soar_spec.lua` (79): Check; the pyramid, shrine, seal, burst, rays, column, rise and motes; Reveal, Away,
+- `tools/spec/soar_spec.lua` (81): Check; the pyramid, shrine, seal, burst, rays, column, rise and motes; Reveal, Away,
   linger, ClearTime; the shadow, the flyer (its path, frames, grip, fade), the sheet (swing, ripple, recede, never
   folding), gusts and leaves; on screen (a full bag on both sides, a small bag near a screen corner, the flyer fully seen
   from the grab until it fades); mirroring; odd data; frame tests at 1/60 and 1/30 s for every part and Draw's return;

@@ -760,6 +760,32 @@ describe("ns.Howl", function()
       run:Release()
     end)
 
+    -- A full bag docked at either screen edge (the bank on the left): the panel's fill reaches past the body's edge
+    -- (BetterBags next/panel.lua panelProto:FillRect), and the client tiles its art from its own corner.
+    it("tiles the shreds' art from where the panel's own fill starts (its FillRect: past a docked body's edge)",
+      function()
+      local SW, SH = 1920, 1200
+      for _, side in ipairs({ "LEFT", "RIGHT" }) do
+        local left = side == "LEFT" and 0 or SW - 458
+        local panel = { side = side, BodyRect = function() return left, SH, SH, 458, 1 end }
+        local fl, ft = side == "LEFT" and -37 or SW - 461, SH - 5
+        panel.FillRect = function() return fl, ft, 458 + 40, SH end
+        local run = howl:Begin(panel, "Close")
+        run:Raise(0.33)
+        assert.is_true(#run.shreds > 0)
+        for _, piece in ipairs(run.shreds) do
+          for _, t in ipairs(piece.textures) do
+            local c, uv = corners(t), { t:GetTexCoord() }
+            for i = 1, 4 do
+              assert.is_true(near(uv[2 * i - 1], (c[i][1] - fl) / 200, 1e-6), side)
+              assert.is_true(near(uv[2 * i], (ft - c[i][2]) / 200, 1e-6), side)
+            end
+          end
+        end
+        run:Release()
+      end
+    end)
+
     it("shows the shreds over In where the body is, carrying its art at its own scale", function()
       local run = howl:Begin(panelOn(), "Close")
       run:Raise(0.27)

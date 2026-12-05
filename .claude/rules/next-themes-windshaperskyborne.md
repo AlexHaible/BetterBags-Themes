@@ -133,5 +133,10 @@ still in front of it (by design: never a pop).
 - Not seen in game.
 - Whether the client's fill tiling is in the panel's own scaled units (if so, every engine's `Tile` should scale with
   Bag Scale, this one's included).
+- The tiling origin's untiled path: Tempest, Zephyr, Gilt and 17 engines fixed later (Avalanche, Caravan, Expose,
+  Genie, Glaze, Grave, Hex, Howl, Hunt, Jackpot, Rift, Siphon, Soar, Stampede, Sunfire, Tangle, Wardrum) measure from
+  the fill's corner even when a part has no Tile (stretched art), while Beacon, Brush, Chisel, Hatch, Magma, Scrap and
+  Tide keep the body's share there. Left: every shipped body-art part sets Tile, so no player sees it; no test covers
+  the untiled path with a fill rect.
 - Out of scope, noted by the review: HeraldHooks releases the other phase's run in one frame when a bag is closed
   mid-open or reopened mid-close, so its parts vanish at once (every engine).

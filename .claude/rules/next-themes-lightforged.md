@@ -90,7 +90,7 @@ every shipped theme's.
   the body cut into `Count` bands across it, each from `Forge[1]` plus `Stagger` times how far its middle is up the body
   (the lowest first) over the rest of `Forge`, its foot where it lands and its top `Drop` above its place, coming down
   (`1 - x²` of `Drop` left; stretched, so no gap opens under it; the top plate's `Drop` no higher than the body's top),
-  coming in over its first quarter, the body's art on it at rest (`Tile` units to a repeat from the body's left as drawn, loaded
+  coming in over its first quarter, the body's art on it at rest (`Tile` units to a repeat from the panel's own fill's corner, else the body's left, loaded
   `REPEAT`), faded over `Away`; its `Heat` over it (its own art, every `Heat.Tile` where the plate lies, else once across the
   plate), coming in with it, cooling over `Cool` once it lands and fading with it. The motes:
   each at a place at random across the beam (no wider than the body) and up the body, low enough to rise its `Life`
@@ -158,8 +158,20 @@ art loaded clamped; it now has its own (`Heat.Tile`). From the storyboards: a pl
 a line under it; plates now stretch down from their foot.
 
 Left as they are: the close's `t >= Hide` and `ReleasePanel` stopping the driver (mutants with no effect: `Check` and
-`Step` cover them); the body's art on the plates and slices phased from the body's corner, not the panel's fill (as the
-siblings'; only seen in game); per-frame garbage tables (as the siblings').
+`Step` cover them); per-frame garbage tables (as the siblings').
+
+### The tiling origin
+
+The body's art on the plates and the slices now tiles from the panel's own fill's corner (`panel:FillRect()`, read once in `Begin`
+before any piece's art is laid; it reaches OVERREACH past a docked full bag's screen edge, and a `Panel.Fill` inset moves
+it), else the body's top left, as Tempest (next-themes-windshaperskyborne.md §57) does, so on a docked bank the art no
+longer jumps where the plates hand over to the panel or the slices take over from it (`runProto:art`, measured on the screen). Only tiled art moves: with no tile, `art` keeps
+the body's share. The engine's other tiled parts (the plates' heat) tile from the same corner, so they stay on the art they lie
+over; none hands over to a rest ornament. A panel without `FillRect`, or with it returning nil, keeps the body's corner.
+Covered by `tools/spec/beacon_spec.lua` ("on the bank tiles the plates and the slices from where the panel's own fill starts"): both sides,
+both phases, the fill's corner off the body's on both sides and above its top, and with no `FillRect` or a nil one; seen
+red on the left first, and mutants ignoring the fill's top, using the body's left, or getting only the left wrong each
+fail.
 
 ### Not done, not known
 

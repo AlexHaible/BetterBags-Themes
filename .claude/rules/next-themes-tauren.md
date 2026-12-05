@@ -141,7 +141,7 @@ where pieces land; a bank of dust (`Settle`) rises along the bottom and thins aw
 
 ### Coverage
 
-- `tools/spec/stampede_spec.lua` (82; about 5 minutes, most of it the every-0.0005 s sweeps): loading the shipped theme;
+- `tools/spec/stampede_spec.lua` (83; about 5 minutes, most of it the every-0.0005 s sweeps): loading the shipped theme;
   `Check`; the layer; the totem cut at the ground, overshooting and settling, its cap spreading, resting at its end; the
   hide stretching from the totem inside the body grown by `Margin`, springing, bowing and pulling taut, lagging; laces
   shrinking and gone; dust and sun seen and held; the reveal; lingering and `ClearTime`; the slab's lattice tiling the body
@@ -204,6 +204,10 @@ over 0.09 s).
 rules bend (pieces trampled past their middle); with kodos as fast as 6000 a second a piece can be trampled where its kodo
 shows at 0.31; on a body 20 or less across a kodo never reaches `SEEN` and its pieces are trampled at the body's inner
 edge. `Check` cannot refuse these cheaply: they depend on the body's size and the kodos' speed together.
+
+### The tiling origin
+
+Found by the Windshaper review (§57), fixed test-first (the test seen red): the hide's columns and the slab's pieces tiled the body's art from the body's top left, while BetterBags tiles `Panel.Fill` from the fill's own corner (`panel:FillRect()`, BetterBags next/panel.lua; OVERREACH past a docked full bag's screen edge on the LEFT, and moved by `FillInsets`), so on the bank the art jumped as the run handed over to the panel or took over from it. `runProto:art` now tiles from the fill's corner on the screen (never mirrored), else the body's (a panel without `FillRect`, or one returning nil), as Tempest does (§57). `drawPelt` also took its top `v` as 0, the body's top, not from `art`; it takes it from `art` now. The test (`stampede_spec.lua`, "tiles the hide's columns and the slab's pieces from where the panel's own fill starts ...") checks every body-art piece's texture coordinates at its corners against a fill corner moved off the body's on both sides and above its top, both sides, both phases; a run ignoring the fill's top, or tiling from the body's left, fails it (each mutant seen red). The settling dust bank also takes its `u` from `art`, so it shares the origin: a fixed phase shift of art that never hands over to the fill.
 
 ### Not done, not known
 

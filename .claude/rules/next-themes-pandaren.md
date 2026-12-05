@@ -96,13 +96,13 @@ refuses:
 
 The family's means: pooled 1 x 1 textures on its own layer (`DIALOG`, level 33, over every panel, no mouse), each moved
 with `SetVertexOffset`, both triangles' winding decided together (`first + second < 0`), mirrored about the body's middle
-on a panel on the left of the screen. Art that tiles the body takes its `u` straight from `art` (measured from the drawn
-left), never reordered: on a mirrored panel it reads the right way round (the Mechagnome review's lesson). Every quad is
+on a panel on the left of the screen. Art that tiles the body takes its `u` straight from `art` (measured on the screen
+from the panel's own fill's corner, see The tiling origin), never reordered: on a mirrored panel it reads the right way round (the Mechagnome review's lesson). Every quad is
 a parallelogram.
 
 **Opening** (`Unfold`, the panel's alpha `smoothstep` over `Reveal`):
 - **The scroll:** the rollers' middles go from either side of the body's middle (`Width` apart) out to its sides over
-  `Unroll` (smoothstep), faded in over its first fifth; the paper tiles the body between them from its top left; each
+  `Unroll` (smoothstep), faded in over its first fifth; the paper tiles the body between them from the fill's corner; each
   roller tiles down its height, capped top and bottom (`Cap`, `CapHeight`, else the roller's width; `Foot`, the foot's
   own art drawn for the foot, else the top's turned over by its coordinates).
 - **The ink:** `Rows` rows down the body; row k starts `(k - 1) * (span(Paint) - Each) / (Rows - 1)` after `Paint`'s start
@@ -183,8 +183,21 @@ sampled every 0.0005 s, both sides, and odd numbers `Check` takes. Fixed test-fi
 
 The fixes are local to drawing and `Check` and add no state, so a second review of them alone was skipped.
 
+### The tiling origin
+
+The body's art on the ink and the cells now tiles from the panel's own fill's corner (`panel:FillRect()`, read once in `Begin`
+before any piece's art is laid; it reaches OVERREACH past a docked full bag's screen edge, and a `Panel.Fill` inset moves
+it), else the body's top left, as Tempest (next-themes-windshaperskyborne.md §57) does, so on a docked bank the art no
+longer jumps where the ink hands over to the panel or the cells take over from it (`runProto:art`, measured on the screen). Only tiled art moves: with no tile, `art` keeps
+the body's share. The engine's other tiled parts (the paper) tile from the same corner, so they stay on the art they lie
+over; none hands over to a rest ornament. A panel without `FillRect`, or with it returning nil, keeps the body's corner.
+Covered by `tools/spec/brush_spec.lua` ("on the bank tiles the ink and the cells from where the panel's own fill starts"): both sides,
+both phases, the fill's corner off the body's on both sides and above its top, and with no `FillRect` or a nil one; seen
+red on the left first, and mutants ignoring the fill's top, using the body's left, or getting only the left wrong each
+fail.
+
 ### Not done, not known
 
-- **Not seen in game:** the look, the fonts at the UI scales the pixel rules cover, the cost of a run, the body's art phase
-  at the hand-off (the ink tiles from the body's top left at 256, the panel's fill at its file's size; as the siblings').
+- **Not seen in game:** the look, the fonts at the UI scales the pixel rules cover, the cost of a run, the body's art
+  at the hand-off (the ink now tiles from the fill's corner, tested; at 256, the panel's fill at its file's size, unseen).
 - **Per-frame garbage tables** (as the siblings').

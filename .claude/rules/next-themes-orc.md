@@ -137,7 +137,7 @@ gash follows the edge down the cut; sparks fly from the strike, splinters from t
 
 ### Coverage
 
-- `tools/spec/wardrum_spec.lua` (69): loading; `Check` (every rule, the shipped theme); the key tables; the layer; each
+- `tools/spec/wardrum_spec.lua` (70): loading; `Check` (every rule, the shipped theme); the key tables; the layer; each
   part exactly (beats, snaps and scale steps, the shake dying, beams on their beats, spikes along each edge evenly,
   outward, staggered, overshooting, drawing back; shocks; dust; the axe's swing striking the top middle at `Swing[2]`,
   its drive, its trail, its cut and its fade in by its edge; the jagged cut shared by both pieces of a row; the cut
@@ -173,9 +173,13 @@ The fixes are local to drawing and add no state, so a second review of them alon
 **Left as it is:** `Spacing`, `Rows`, `Count` and `Segments` have no upper bound in `Check`; a huge one makes that many
 textures (as the siblings').
 
+### The tiling origin
+
+Found by the Windshaper review (§57), fixed test-first (the test seen red): the beaten hide (`Body`) and the split's pieces tiled the body's art from the body's top left, while BetterBags tiles `Panel.Fill` from the fill's own corner (`panel:FillRect()`, BetterBags next/panel.lua; OVERREACH past a docked full bag's screen edge on the LEFT, and moved by `FillInsets`), so on the bank the art jumped as the run handed over to the panel or took over from it. `runProto:art` now tiles from the fill's corner on the screen (never mirrored), else the body's (a panel without `FillRect`, or one returning nil), as Tempest does (§57). The test (`wardrum_spec.lua`, "tiles the body and the split's pieces from where the panel's own fill starts ...") checks every body-art piece's texture coordinates at its corners against a fill corner moved off the body's on both sides and above its top, both sides, both phases; a run ignoring the fill's top, or tiling from the body's left, fails it (each mutant seen red). No other piece uses `art`.
+
 ### Not done, not known
 
 - **Not seen in game:** the look, the fonts at the UI scales the pixel rules cover, the cost of a run, the hide's art
-  phase at the hand-off (the run tiles from the body's top left at 256, the panel's fill at its file's size).
+  phase at the hand-off (the run tiles from the fill's own corner since the fix above, at 256, the panel's fill at its file's size).
 - **A full bag's axe swing** happens above the screen's top; only the strike and the drive show there.
 - **Per-frame garbage tables** (as the siblings').

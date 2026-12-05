@@ -92,7 +92,7 @@ Keys: `ns.Tide.KEYS`, `OPEN_KEYS`, `YARD_KEYS`, `SAIL_KEYS`, `BILLOW_KEYS`, `MOT
 **The family's means, as Magma.lua's:**
 - Its layer is DIALOG, level 29, taking no mouse.
 - `quad` mirrors, and turns a quad over judged on both triangles the client draws.
-- `art` keeps art the right way round on a mirrored panel.
+- `art` keeps art the right way round on a mirrored panel, tiled from the panel's own fill's corner (see The tiling origin).
 - `strength` multiplies every part of a close.
 - Nothing is drawn past the body.
 
@@ -209,11 +209,24 @@ Left as they are:
 
 The fixes are local to the drawing and add no state, so a second review of them alone was skipped.
 
+### The tiling origin
+
+The body's art on the dragged columns now tiles from the panel's own fill's corner (`panel:FillRect()`, read once in `Begin`
+before any piece's art is laid; it reaches OVERREACH past a docked full bag's screen edge, and a `Panel.Fill` inset moves
+it), else the body's top left, as Tempest (next-themes-windshaperskyborne.md §57) does, so on a docked bank the art no
+longer jumps where the columns take over from the panel (`runProto:art`, measured on the screen). Only tiled art moves: with no tile, `art` keeps
+the body's share. The engine's other tiled parts (the yard, the sail, the wave and the sea) tile from the same corner, so they stay on the art they lie
+over; none hands over to a rest ornament. A panel without `FillRect`, or with it returning nil, keeps the body's corner.
+Covered by `tools/spec/tide_spec.lua` ("on the bank tiles the dragged columns from where the panel's own fill starts"): both sides,
+the close (the only phase with the body's art), the fill's corner off the body's on both sides and above its top, and with no `FillRect` or a nil one; seen
+red on the left first, and mutants ignoring the fill's top, using the body's left, or getting only the left wrong each
+fail.
+
 ### Not done, not known
 
 - **Not seen in game:**
   - the look, the font at the UI scales the pixel rules cover;
   - the cost of a run;
   - how the client's two triangles draw a sail cell bent by the wind (its art's interpolation across a cell is the client's);
-  - the body's art phase at the hand-off (as the siblings').
+  - the body's art at the hand-off (its origin is now the fill's corner, tested; its repeat, 256 against the fill's file size, only seen in game).
 - **Per-frame garbage tables** (as the siblings').

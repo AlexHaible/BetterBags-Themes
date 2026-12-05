@@ -63,6 +63,8 @@ end
 -- past the inner side they fade over their Reach, or with none they are held in there too. A run keeps the theme's spec,
 -- its art and its colors as it began; the close draws at the panel's strength as it began. A panel on the left of the
 -- screen draws everything mirrored about the middle of its body, the art of what tiles the body kept the right way round.
+-- The body's art tiles from where the panel's own fill starts (its top left, panel:FillRect(): past a docked body's
+-- screen edge), else the body's, as the fill tiles it, so the pieces hand over to the panel with no jump on the bank.
 local sunfire = {}
 ns.Sunfire = sunfire
 -- The engines HeraldHooks drives, in the order the TOC loads them (the first whose theme part is in use takes a phase).
@@ -567,6 +569,13 @@ function sunfire:Begin(panel, phase)
     -- The panel's strength as it begins: a panel closed part shown burns at that strength.
     strength = phase == "Close" and panel.frame and panel.frame:GetAlpha() or 1,
   }, { __index = runProto })
+  -- Where the panel's own fill starts, the origin of its art's tiling (BetterBags next/panel.lua FillRect).
+  if type(panel.FillRect) == "function" then
+    local fl, ft = panel:FillRect()
+    if type(fl) == "number" and type(ft) == "number" then
+      run.fillLeft, run.fillTop = fl, ft
+    end
+  end
   local ok, err = pcall(phase == "Open" and run.beginOpen or run.beginClose, run)
   if not ok then
     run:Release()
@@ -575,11 +584,14 @@ function sunfire:Begin(panel, phase)
   return run
 end
 
--- art returns a point's place on art tiling the body: tile units to a repeat (else the body's share) from its left and
--- top as drawn, so a mirrored panel's art is the right way round.
+-- art returns a point's place on art tiling the body: tile units to a repeat (else the body's share) from where the
+-- panel's own fill starts on the screen, its top left (BetterBags next/panel.lua panelProto:FillRect: it reaches
+-- OVERREACH past a docked body's screen-edge side, and the client tiles the fill's art from its own corner), else the
+-- body's, so a mirrored panel's art is the right way round and the pieces hand over to the fill seamlessly.
 function runProto:art(x, y, tile)
-  local fromLeft = self.mirrored and self.bodyLeft + self.w - x or x - self.bodyLeft
-  return fromLeft / (tile or self.w), (self.bodyTop - y) / (tile or self.h)
+  local fl, ft = self.fillLeft or self.bodyLeft, self.fillTop or self.bodyTop
+  local fromLeft = (self.mirrored and 2 * self.axis - x or x) - fl
+  return fromLeft / (tile or self.w), (ft - y) / (tile or self.h)
 end
 
 function runProto:beginOpen()

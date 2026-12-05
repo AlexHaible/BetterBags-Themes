@@ -127,9 +127,18 @@ bands the haze is at full strength across about a quarter of the room at its pea
 (HeraldHooks' `rest()`, the family's behaviour, not Caravan's). At Margin 0 (not shipped) the convoy shrinks to about 41%
 of its size on the smallest bag.
 
+**The tiling origin** (found by the Windshaper review, §57; fixed test-first, the test seen red on the left): Caravan's
+body art (the canopy's cells, the sheet's) was tiled from the body's top left (its screen left on a mirrored panel),
+while BetterBags tiles `Panel.Fill` from the fill's own corner (`panel:FillRect()`: OVERREACH past a docked full bag's
+screen edge, moved by a Fill inset), so the bank's art jumped at the hand-overs. `runProto:art` now tiles from the
+fill's corner (else the body's: no `FillRect`, or none yet), as Tempest does, so a docked bank's art no longer jumps.
+Test: `tools/spec/caravan_spec.lua` "the bank's fill": every shown piece with the body's art, at rest, on a full bag on
+both sides, both phases, the fill's corner off the body's on both sides and below its top; ignoring the fill's top,
+using the body's left, or keeping the old mirrored sum on the LEFT each fails it (seen red).
+
 ### Coverage
 
-- `tools/spec/caravan_spec.lua` (80): Check; the wagon (entering, speed, stop, bounce, wheels turned by distance, facing,
+- `tools/spec/caravan_spec.lua` (82): Check; the wagon (entering, speed, stop, bounce, wheels turned by distance, facing,
   leaving, wheels on their hubs), the team (harness, frames only while moving), poles and cords, the canopy (tiling, roll,
   billow, all in by Reveal's start), dust and lamp; Reveal, Away, linger, ClearTime; the haze (front, tent edges, steps at
   fixed points), the sheet (tearing order and time, flutter, tumble, recede, spread), streaks, grains, the tail; release and

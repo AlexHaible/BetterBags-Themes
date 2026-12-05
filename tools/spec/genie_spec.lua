@@ -2411,6 +2411,79 @@ describe("ns.Genie", function()
     end)
   end)
 
+  -- The bank: a full bag docked at the screen's left edge, whose fill BetterBags reaches OVERREACH past the body's
+  -- left (next/panel.lua SetDocked), and a theme's Fill inset moves it; the client tiles the fill's art from the
+  -- fill's own corner (FillRect), so the body's art the run draws must too, or it jumps at the hand-over.
+  describe("the bank's fill", function()
+    local function texturesOf(list, ...)
+      local keys, out = { ... }, {}
+      if #keys == 0 then keys = { "texture" } end
+      for _, c in ipairs(list) do
+        for _, k in ipairs(keys) do table.insert(out, c[k]) end
+      end
+      return out
+    end
+
+    -- fromFill checks every shown piece carrying the known pieces' art (all of them, found by their file in what the
+    -- run took) against the fill's tiling: u from the fill's left on the screen, v from its top, every tile.
+    local function fromFill(run, known, fl, ft, tile, what)
+      assert.is_true(#known > 0, what)
+      local arts = {}
+      for _, t in ipairs(known) do arts[t:GetTexture()] = true end
+      local n = 0
+      for _, t in ipairs(run.taken) do
+        if t:IsShown() and arts[t:GetTexture()] then
+          n = n + 1
+          local cc, uv = corners(t), { t:GetTexCoord() }
+          for k = 1, 4 do
+            assert.is_true(near(uv[2 * k - 1], (cc[k][1] - fl) / tile, 1e-6), what .. " u")
+            assert.is_true(near(uv[2 * k], (ft - cc[k][2]) / tile, 1e-6), what .. " v")
+          end
+        end
+      end
+      assert.is_true(n >= #known, what)
+    end
+
+    it("tiles the body's art from where the panel's own fill starts (its FillRect: past a docked body's edge), both "
+      .. "sides, both phases", function()
+      for _, side in ipairs({ "LEFT", "RIGHT" }) do
+        for _, phase in ipairs({ "Open", "Close" }) do
+          local panel = panelOn(side)
+          -- The fill's corner off the body's on both sides: past its left on the LEFT, inset on the RIGHT, below its top.
+          local fl, ft = side == "LEFT" and L - 37 or L + 3, T - 5
+          panel.FillRect = function() return fl, ft, 400 + 40, 600 end
+          local run = genie:Begin(panel, phase)
+          run:Draw(phase == "Open" and TEST.Open.Reveal[1] or TEST.Close.Sheet.In[2])
+          fromFill(run, phase == "Open" and texturesOf(run.window.cells) or texturesOf(run.sheet.cells), fl, ft, 200, side .. " " .. phase)
+          run:Release()
+        end
+      end
+      -- MacOS - Dark's close: the same sheet, its own art and Tile.
+      UseNextTheme({ Palette = DARK_THEME.Palette, Textures = DARK_THEME.Textures,
+        Panel = { Fill = FILL, Genie = copy(DARK) } })
+      for _, side in ipairs({ "LEFT", "RIGHT" }) do
+        local panel = panelOn(side)
+        local fl, ft = side == "LEFT" and L - 37 or L + 3, T - 5
+        panel.FillRect = function() return fl, ft, 400 + 40, 600 end
+        local run = genie:Begin(panel, "Close")
+        run:Draw(DARK.Close.Sheet.In[2])
+        fromFill(run, texturesOf(run.sheet.cells), fl, ft, DARK.Close.Sheet.Tile, side .. " Dark Close")
+        run:Release()
+      end
+    end)
+
+    it("keeps the body's own corner without a FillRect, or with one that has no rect yet", function()
+      for _, side in ipairs({ "LEFT", "RIGHT" }) do
+        local panel = panelOn(side)
+        panel.FillRect = function() return nil end
+        local run = genie:Begin(panel, "Open")
+        run:Draw(TEST.Open.Reveal[1])
+        fromFill(run, texturesOf(run.window.cells), L, T, 200, side .. " nil")
+        run:Release()
+      end
+    end)
+  end)
+
   describe("runs", function()
     it("lingers on the layer's driver until its last part has gone, then stops it", function()
       for _, phase in ipairs({ "Open", "Close" }) do

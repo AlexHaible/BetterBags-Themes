@@ -23,6 +23,8 @@ end
 -- Art is drawn for a panel on the right of the screen (the backpack: its inner side on the left); on a panel on the
 -- left of the screen everything is mirrored about the middle of the body, the art of what tiles the body kept the right
 -- way round. The totem rises at the inner side; the kodos run from the outer side to the inner one, out into the world.
+-- The body's art tiles from where the panel's own fill starts (its top left, panel:FillRect(): past a docked body's
+-- screen edge), else the body's, as the fill tiles it, so the pieces hand over to the panel with no jump on the bank.
 --
 -- Opening (Unfold):
 --   The totem (Totem): a carved pole Width wide straddling the body's inner edge (where the frame's own carved pole
@@ -633,6 +635,13 @@ function herd:Begin(panel, phase)
     -- The panel's strength as it begins: a panel closed part shown is trampled at that strength.
     strength = phase == "Close" and panel.frame and panel.frame:GetAlpha() or 1,
   }, { __index = runProto })
+  -- Where the panel's own fill starts, the origin of its art's tiling (BetterBags next/panel.lua FillRect).
+  if type(panel.FillRect) == "function" then
+    local fl, ft = panel:FillRect()
+    if type(fl) == "number" and type(ft) == "number" then
+      run.fillLeft, run.fillTop = fl, ft
+    end
+  end
   run.xl, run.xr = left - run.margin, left + width + run.margin
   run.yb, run.yt = top - height - run.margin, top + run.margin
   run.ground = run.bottom
@@ -644,12 +653,16 @@ function herd:Begin(panel, phase)
   return run
 end
 
--- art returns a point's place on art tiling the body: tile units to a repeat (else the body's share) from its left and
--- top as drawn, so a mirrored panel's art is the right way round. A body of nothing takes a share of 0 (0 / 0 was NaN).
+-- art returns a point's place on art tiling the body: tile units to a repeat (else the body's share) from where the
+-- panel's own fill starts on the screen, its top left (BetterBags next/panel.lua panelProto:FillRect: it reaches
+-- OVERREACH past a docked body's screen-edge side, and the client tiles the fill's art from its own corner), else the
+-- body's, so a mirrored panel's art is the right way round and the pieces hand over to the fill seamlessly. A body
+-- of nothing takes a share of 0.
 function runProto:art(x, y, tile)
-  local fromLeft = self.mirrored and self.bodyLeft + self.w - x or x - self.bodyLeft
+  local fl, ft = self.fillLeft or self.bodyLeft, self.fillTop or self.bodyTop
+  local fromLeft = (self.mirrored and 2 * self.axis - x or x) - fl
   local across, down = tile or self.w, tile or self.h
-  return across > 0 and fromLeft / across or 0, down > 0 and (self.bodyTop - y) / down or 0
+  return across > 0 and fromLeft / across or 0, down > 0 and (ft - y) / down or 0
 end
 
 -- makeDust makes a dust puff for a part (its colors cycled by i) and returns it.
@@ -1086,14 +1099,15 @@ function runProto:drawPelt(t, away)
   end
   local tile = Pt.Tile and Pt.Tile * self.s
   local top, bottom = self.bodyTop, self.bottom
+  local _, va = self:art(self.bodyLeft, top, tile)
   local _, vb = self:art(self.bodyLeft, bottom, tile)
   local x0, b0 = self:edgeAt(self.columns[1].q0, t)
   local ua = self:art(self.bodyLeft + self.w * self.columns[1].q0, top, tile)
   for _, c in ipairs(self.columns) do
     local x1, b1 = self:edgeAt(c.q1, t)
     local ub = self:art(self.bodyLeft + self.w * c.q1, top, tile)
-    self:quad(c.texture, { x = x0, y = top - b0, u = ua, v = 0 }, { x = x0, y = bottom + b0, u = ua, v = vb },
-      { x = x1, y = top - b1, u = ub, v = 0 }, { x = x1, y = bottom + b1, u = ub, v = vb })
+    self:quad(c.texture, { x = x0, y = top - b0, u = ua, v = va }, { x = x0, y = bottom + b0, u = ua, v = vb },
+      { x = x1, y = top - b1, u = ub, v = va }, { x = x1, y = bottom + b1, u = ub, v = vb })
     tint(c.texture, c.color, away)
     x0, b0, ua = x1, b1, ub
   end

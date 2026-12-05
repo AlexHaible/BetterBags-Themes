@@ -155,9 +155,18 @@ toppling. Only odd data reaches it (the shipped `Sides` topple); nothing is cut 
 - Two mutants are now equivalent and survive: the rim's corners passed in the other order (the gradient is read from
   where they land), and the siblings' rename in `quad()` (it picks the same diagonal and the flip after fixes it).
 
+**The tiling origin** (found by the Windshaper review, §57; fixed test-first, the test seen red on the left): Hunt's
+body art (the hide's mesh, the torn body's cells) was tiled from the body's top left (its screen left on a mirrored
+panel), while BetterBags tiles `Panel.Fill` from the fill's own corner (`panel:FillRect()`: OVERREACH past a docked full
+bag's screen edge, moved by a Fill inset), so the bank's art jumped at the hand-overs. `runProto:art` now tiles from the
+fill's corner (else the body's: no `FillRect`, or none yet), as Tempest does, so a docked bank's art no longer jumps.
+Test: `tools/spec/hunt_spec.lua` "the bank's fill": every shown piece with the body's art, at rest, on a full bag on
+both sides, both phases, the fill's corner off the body's on both sides and below its top; ignoring the fill's top,
+using the body's left, or keeping the old mirrored sum on the LEFT each fails it (seen red).
+
 ### Coverage
 
-- `tools/spec/hunt_spec.lua` (76): Check; the bones, knots, laces, hide (mesh never folding, tiled both sides, every
+- `tools/spec/hunt_spec.lua` (78): Check; the bones, knots, laces, hide (mesh never folding, tiled both sides, every
   vertex home, speed bounded), hem, wolves, rings, wisps; Reveal, Away, linger, ClearTime; the snap, pieces and rims,
   pack, scraps, bones and dust; mirroring; odd data; frame tests at 1/60 and 1/30 s for every part and Draw's return;
   cost and Begin's time. Written first and seen failing. 26 mutants, one per review requirement, each killed by its own

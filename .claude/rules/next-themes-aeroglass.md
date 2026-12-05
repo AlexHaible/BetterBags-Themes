@@ -105,7 +105,7 @@ Open: Reveal {0.64, 0.8}, Away {0.8, 1.0}, Margin 120; Taskbar Height 40, Time {
 
 ### Coverage
 
-`tools/spec/glaze_spec.lua` (70 tests), written red first, loads `themes/next/AeroGlass.lua`'s Panel.Glaze as shipped. About 37
+`tools/spec/glaze_spec.lua` (72 tests), written red first, loads `themes/next/AeroGlass.lua`'s Panel.Glaze as shipped. About 37
 mutants were run; each survivor got its own test. `herald_hooks_spec.lua` drives Glaze through the hooks.
 
 ### The independent review (all reproduced; fixed test-first, each test seen red)
@@ -133,6 +133,15 @@ tightened until each failed.
 
 Out of scope, as for every engine: a close started mid-open cuts the open's parts in one frame (HeraldHooks `rest()`);
 the open's glint and sparkles stay where the body was at Begin if the bag moves during the linger.
+
+**The tiling origin** (found by the Windshaper review, §57; fixed test-first, the test seen red on the left): Glaze's
+body art (the window's and the sheet's cells) was tiled from the body's top left (its screen left on a mirrored panel),
+while BetterBags tiles `Panel.Fill` from the fill's own corner (`panel:FillRect()`: OVERREACH past a docked full bag's
+screen edge, moved by a Fill inset), so the bank's art jumped at the hand-overs. `runProto:art` now tiles from the
+fill's corner (else the body's: no `FillRect`, or none yet), as Tempest does, so a docked bank's art no longer jumps.
+Test: `tools/spec/glaze_spec.lua` "the bank's fill": every shown piece with the body's art, at rest, on a full bag on
+both sides, both phases, the fill's corner off the body's on both sides and below its top; ignoring the fill's top,
+using the body's left, or keeping the old mirrored sum on the LEFT each fails it (seen red).
 
 ### Left
 

@@ -1,9 +1,11 @@
 ---
 paths:
   - "themes/next/Expose.lua"
+  - "themes/next/Genie.lua"
   - "themes/next/MacOSDark.lua"
   - "tools/next_macosdark.py"
   - "tools/spec/expose_spec.lua"
+  - "tools/spec/genie_spec.lua"
   - "tools/spec/expose_dump.lua"
 ---
 
@@ -109,9 +111,15 @@ out of the room, turned over or seamed, its sides sharing one set of lines). Thr
 margins swapped; the glow clamped by the room where the screen ends it; equal lag for every streak) led to tightened
 tests that catch each.
 
-Unverified and shared with Glaze and Genie (not new): the lattices tile the body's art from the body's edge, the rest
-fill from the fill rect; on a full bank docked at the screen edge the two may not line up, so the art could dissolve
-between two alignments over Away. The client's tiling origin is not documented; not reproduced.
+**The tiling origin** (found by the Windshaper review, §57; fixed test-first, the test seen red on the left): Expose's
+body art (both of the window's lattices, blur and sharp; Genie's close sheet likewise, §53) was tiled from the body's
+top left (its screen left on a mirrored panel), while BetterBags tiles `Panel.Fill` from the fill's own corner
+(`panel:FillRect()`: OVERREACH past a docked full bag's screen edge, moved by a Fill inset), so the bank's art jumped at
+the hand-overs. `runProto:art` now tiles from the fill's corner (else the body's: no `FillRect`, or none yet), as
+Tempest does, so a docked bank's art no longer jumps. Test: `tools/spec/expose_spec.lua` "the bank's fill": every shown
+piece with the body's art, at rest, on a full bag on both sides, its open (it only opens; Genie's close is in
+`tools/spec/genie_spec.lua`'s, MacOS - Dark's theme), the fill's corner off the body's on both sides and below its top;
+ignoring the fill's top, using the body's left, or keeping the old mirrored sum on the LEFT each fails it (seen red).
 
 ### Left
 

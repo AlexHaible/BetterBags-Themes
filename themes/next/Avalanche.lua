@@ -32,7 +32,8 @@ end
 --
 -- Art is drawn for a panel on the right of the screen, whose inner side (away from its screen edge) is the body's left:
 -- the antler grows from the body's bottom left, up its left side and along its top to the right. On a panel on the left
--- everything is mirrored about the middle of the body, the art of what tiles the body kept the right way round.
+-- everything is mirrored about the middle of the body, the art of what tiles the body (from where the panel's own fill
+-- starts, FillRect) kept the right way round.
 --
 -- Every fade is by time (at least FADE_TIME, over several frames at 30 a second: the Tauren reviews), never from
 -- nothing to full in a frame; where two fades meet the gentler is taken (their least), never their product. Every eased
@@ -919,6 +920,13 @@ newRun = function(S, phase, panel)
   run.least = math.max(0, math.min(width, height))
   run.most = avalanche.TRAVEL_SPEED * scale
   run.room = math.max(0, math.min(run.xr - run.xl, run.yt - run.yb))
+  -- Where the panel's own fill starts, the origin of its art's tiling (BetterBags next/panel.lua FillRect).
+  if type(panel.FillRect) == "function" then
+    local fl, ft = panel:FillRect()
+    if type(fl) == "number" and type(ft) == "number" then
+      run.fillLeft, run.fillTop = fl, ft
+    end
+  end
   return run
 end
 
@@ -932,12 +940,16 @@ function avalanche:Begin(panel, phase)
   return run
 end
 
--- art returns a point's place on art tiling the body: tile units to a repeat (else the body's share) from its left and
--- top as drawn, so a mirrored panel's art is the right way round. A body of nothing takes a share of 0.
+-- art returns a point's place on art tiling the body: tile units to a repeat (else the body's share) from where the
+-- panel's own fill starts on the screen, its top left (BetterBags next/panel.lua panelProto:FillRect: it reaches
+-- OVERREACH past a docked body's screen-edge side, and the client tiles the fill's art from its own corner), else the
+-- body's, measured on the screen so a mirrored panel's art is the right way round and hands over to the fill
+-- seamlessly on both sides, as Tempest's. A body of nothing takes a share of 0.
 function runProto:art(x, y, tile)
-  local fromLeft = self.mirrored and self.bodyLeft + self.w - x or x - self.bodyLeft
+  local fl, ft = self.fillLeft or self.bodyLeft, self.fillTop or self.bodyTop
+  local fromLeft = (self.mirrored and 2 * self.axis - x or x) - fl
   local across, down = tile or self.w, tile or self.h
-  return across > 0 and fromLeft / across or 0, down > 0 and (self.bodyTop - y) / down or 0
+  return across > 0 and fromLeft / across or 0, down > 0 and (ft - y) / down or 0
 end
 
 -- fit holds points (x, y) whole inside the body grown by Margin, in place: drawn smaller about their middle where they

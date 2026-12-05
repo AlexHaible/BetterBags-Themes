@@ -146,7 +146,7 @@ lingers up to about 2.8 s.
 
 ### Coverage
 
-- `tools/spec/jackpot_spec.lua` (77; about 7 minutes): loading the shipped theme; `Check`; the layer; the cabinet's drop,
+- `tools/spec/jackpot_spec.lua` (78; about 7 minutes): loading the shipped theme; `Check`; the layer; the cabinet's drop,
   size on a small bag, containment through its bounce, shake and hop; the lever about its pivot; the reels under the
   cabinet, cropped to their windows, following it, stopping on the jackpot symbol with an overshoot, the blur crossfade, the
   wrap; the glow and bulb chase; the fountain (falling at full gravity after its apex, ending well below its tray or at the
@@ -198,6 +198,10 @@ the body where it rests lower, chosen before it falls, so it never slides; the o
 sizes, seeds 1 to 20, `Margin` 0 and 40, `Settle` 0, `Bounce` 0.5). It also found a step ("coins under it bounce no
 more") that could never run; it was removed. That last fix adds no state and was not reviewed again; the reviewers' own probes were rerun on the final code and found
 no coins overlapping at rest, no debris left unthrown, and no fade over 0.35 a frame.
+
+### The tiling origin
+
+Found by the Windshaper review (§57), fixed test-first (the test seen red): the payout and the body's cells tiled the body's art from the body's top left, while BetterBags tiles `Panel.Fill` from the fill's own corner (`panel:FillRect()`, BetterBags next/panel.lua; OVERREACH past a docked full bag's screen edge on the LEFT, and moved by `FillInsets`), so on the bank the art jumped as the run handed over to the panel or took over from it. `runProto:art` now tiles from the fill's corner on the screen (never mirrored), else the body's (a panel without `FillRect`, or one returning nil), as Tempest does (§57). The test (`jackpot_spec.lua`, "tiles the payout and the body's cells from where the panel's own fill starts ...") checks every body-art piece's texture coordinates at its corners against a fill corner moved off the body's on both sides and above its top, both sides, both phases; a run ignoring the fill's top, or tiling from the body's left, fails it (each mutant seen red). No other piece uses `art`.
 
 ### Not done, not known
 

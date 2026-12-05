@@ -99,7 +99,7 @@ window must start from 0 (the Dracthyr review's lesson). It also refuses:
 
 The family's means: pooled 1 x 1 textures on its own layer (`DIALOG`, level 37, over every panel, no mouse), each moved
 with `SetVertexOffset`, both triangles' winding decided together (`first + second < 0`), mirrored about the body's middle
-on a panel on the left of the screen. Art that tiles the body takes its `u` straight from `art`, never reordered.
+on a panel on the left of the screen. Art that tiles the body takes its `u` straight from `art`, never reordered, from the panel's own fill's corner (see The tiling origin).
 
 **Tiles** (`tiles`, `drawTile`): the block's chunks and the body's cells are an `Across x Down` mesh over the body, its
 inner corners moved up to `Jitter` of a cell either way (those on an edge only along it, the body's corners still): they
@@ -206,10 +206,23 @@ numbers `Check` takes, and 51 mutations (43 caught at once; five more were equiv
 The fixes are local to `quad`, `drawTile`, one tint and `Check` and add no state, so a second review of them alone was
 skipped.
 
+### The tiling origin
+
+The body's art on the face and the cells now tiles from the panel's own fill's corner (`panel:FillRect()`, read once in `Begin`
+before any piece's art is laid; it reaches OVERREACH past a docked full bag's screen edge, and a `Panel.Fill` inset moves
+it), else the body's top left, as Tempest (next-themes-windshaperskyborne.md §57) does, so on a docked bank the art no
+longer jumps where the face hands over to the panel or the cells take over from it (`runProto:art`, measured on the screen). Only tiled art moves: with no tile, `art` keeps
+the body's share. The engine's other tiled parts (the block's chunks and the cracks) tile from the same corner, so they stay on the art they lie
+over; none hands over to a rest ornament. A panel without `FillRect`, or with it returning nil, keeps the body's corner.
+Covered by `tools/spec/chisel_spec.lua` ("on the bank tiles the face and the cells from where the panel's own fill starts"): both sides,
+both phases, the fill's corner off the body's on both sides and above its top, and with no `FillRect` or a nil one; seen
+red on the left first, and mutants ignoring the fill's top, using the body's left, or getting only the left wrong each
+fail.
+
 ### Not done, not known
 
-- **Not seen in game:** the look, the fonts at the UI scales the pixel rules cover, the cost of a run, the body's art phase
-  at the hand-off (the face tiles from the body's top left at 256, the panel's fill at its file's size; as the
-  siblings'), and how the client draws a non-parallelogram quad's texture across its two triangles (affinely per
+- **Not seen in game:** the look, the fonts at the UI scales the pixel rules cover, the cost of a run, the body's art
+  at the hand-off (the face now tiles from the fill's corner, tested; at 256, the panel's fill at its file's size,
+  unseen), and how the client draws a non-parallelogram quad's texture across its two triangles (affinely per
   triangle, by the API; a jittered tile's art may show a faint bend along its diagonal).
 - **Per-frame garbage tables** (as the siblings').

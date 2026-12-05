@@ -197,7 +197,7 @@ leading edge nears the outer side, top or bottom; past the inner side over `Reac
 
 ### Coverage
 
-- `tools/spec/sunfire_spec.lua` (54): loading; `Check` (every rule above, the shipped theme with its palette names); the
+- `tools/spec/sunfire_spec.lua` (55): loading; `Check` (every rule above, the shipped theme with its palette names); the
   theme's say; the key tables; the layer; `held` both ways; the sunburst (in the middle, turning, swelling, kept in); the
   phoenix coming out of the middle and growing, on its loop, turned to its heading and turned over (the expected angle
   worked out on the ellipse), leaving past the inner side and fading by its reach; its ribbon (as wide as given at the
@@ -259,8 +259,12 @@ Left as it is: **the ribbon's quads overlap where the loop is tightest** (at its
 a full one. It is added light, so those places glow brighter, which reads as fire bunching at the turn; every quad is
 wound right. Sharing each joint's corners or capping the width by the curvature would remove it if it shows in game.
 
+### The tiling origin
+
+Found by the Windshaper review (§57), fixed test-first (the test seen red): the gilded cells' body-art faces and the burning columns tiled the body's art from the body's top left, while BetterBags tiles `Panel.Fill` from the fill's own corner (`panel:FillRect()`, BetterBags next/panel.lua; OVERREACH past a docked full bag's screen edge on the LEFT, and moved by `FillInsets`), so on the bank the art jumped as the run handed over to the panel or took over from it. `runProto:art` now tiles from the fill's corner on the screen (never mirrored), else the body's (a panel without `FillRect`, or one returning nil), as Tempest does (§57). The test (`sunfire_spec.lua`, "tiles the gilded cells and the burning columns from where the panel's own fill starts ...") checks every body-art piece's texture coordinates at its corners against a fill corner moved off the body's on both sides and above its top, both sides, both phases; a run ignoring the fill's top, or tiling from the body's left, fails it (each mutant seen red). The gold-leaf faces, char edges and flame strips also take their `u` from `art`, so they share the origin: a fixed phase shift of art that never hands over to the fill.
+
 ### Not done, not known
 
 - **Not seen in game:** the look, the fonts at the UI scales the pixel rules cover, the cost of a run, the body's art phase
-  at the hand-off (the gilded cells tile from the body's top left at 256, the panel's fill at its file's size; as the siblings').
+  at the hand-off (tiled from the fill's own corner since §57's fix above; the cells at 256, the fill at its file's size).
 - **Per-frame garbage tables** (as the siblings').

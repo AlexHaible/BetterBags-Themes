@@ -131,9 +131,18 @@ behaviour). The full-bag trellis is 2 x 2 diamonds (the budget). The soil reache
 units solid, then its 80-unit soft end, over the feather) to hold the outer roots; on a docked bag's screen side it stops
 solid at the screen edge. Cells half-faded above the soil's soft top are translucent with hard edges, by design.
 
+**The tiling origin** (found by the Windshaper review, §57; fixed test-first, the test seen red on the left): Tangle's
+body art (the weave's pieces, the sheet's cells) was tiled from the body's top left (its screen left on a mirrored
+panel), while BetterBags tiles `Panel.Fill` from the fill's own corner (`panel:FillRect()`: OVERREACH past a docked full
+bag's screen edge, moved by a Fill inset), so the bank's art jumped at the hand-overs. `runProto:art` now tiles from the
+fill's corner (else the body's: no `FillRect`, or none yet), as Tempest does, so a docked bank's art no longer jumps.
+Test: `tools/spec/tangle_spec.lua` "the bank's fill": every shown piece with the body's art, at rest, on a full bag on
+both sides, both phases, the fill's corner off the body's on both sides and below its top; ignoring the fill's top,
+using the body's left, or keeping the old mirrored sum on the LEFT each fails it (seen red).
+
 ### Coverage
 
-- `tools/spec/tangle_spec.lua` (82): Check; roots, vines, the weave (tiling as Panel.Fill on both sides, knitting after
+- `tools/spec/tangle_spec.lua` (84): Check; roots, vines, the weave (tiling as Panel.Fill on both sides, knitting after
   its vines, exact cover at Reveal), blooms, caps, spores, the light; Reveal, Away, linger, ClearTime; the sheet, rot,
   threads, close roots, the sink (joined columns, swallowing, never piling above the soil line), soil, litter, spores;
   release and pools; mirroring; on screen (full bags, small bags against each screen edge, both sides); odd data; frame

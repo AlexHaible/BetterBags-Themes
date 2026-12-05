@@ -81,7 +81,8 @@ ending by `Hide` and `Reveal` by `BUDGET`. `Colors` lists are names BetterBags' 
   over its `Light`. The strips: the body cut into `Count` upright strips, each pulled out of the slit to its place over
   `Unfurl` (eased out), from `Unfurl[1]` plus `Stagger` times how far its middle is from the body's over half the body
   (the nearest first): across from the middle line and from the rift's height to the body's; the body's art on them
-  (`Tile` units to a repeat from the body's left as drawn, loaded `REPEAT`), faded over `Away`. The tendrils: each from a
+  (`Tile` units to a repeat from where the panel's own fill starts on the screen, `panel:FillRect()`, else the body's
+  top left, as drawn, loaded `REPEAT`), faded over `Away`. The tendrils: each from a
   place at random on as much of the rift's line as has torn by its birth, out to one side (leaning up to 25 degrees), growing to its `Length` (shortened until it stays inside
   the body, half its width in, at every phase of its wave) over `Grow` (eased out) from its `Born`, as wide as it has
   grown, drawn as `Segments` quads along a curve, each turned further (`Curl` degrees by its tip,
@@ -110,7 +111,7 @@ degrees round, the last by 1.2; the hole collapsed by 1.28; the flash 1.22 to 1.
 
 ### Coverage
 
-- `tools/spec/rift_spec.lua` (56): loading; `Check` (whole, unknown keys and non-tables, the budget and `Vanish` by
+- `tools/spec/rift_spec.lua` (57): loading; `Check` (whole, unknown keys and non-tables, the budget and `Vanish` by
   `Hide`, every window, range, envelope, count, share and size, staggers, what needs the rift, the pieces' times against
   the panel's, art for every part, few parts, every shipped theme and its palette names); the say, times, clear times,
   keys; the layer; torn out of a rift (the reveal, the rift tearing open, the strips pulled out of the slit nearest first
@@ -148,6 +149,17 @@ test-first:
 
 Left as they are: about 1,300 tables a frame while the pieces fall (garbage, as the siblings'); the runes, rift, disk and
 flash mirrored on a panel on the left, the spiral turning the other way there (everything mirrors).
+
+### The tiling origin
+
+The strips' and pieces' void now tiles from the panel's own fill's corner (`panel:FillRect()`, read once in `Begin`; it
+reaches OVERREACH past a docked full bag's screen edge, and a `Panel.Fill` inset moves it), else the body's top left,
+as Tempest (next-themes-windshaperskyborne.md §57) does, so on a docked bank the art no longer jumps where the strips
+hand over to the panel or the pieces take over from it (`runProto:art`). A panel without `FillRect`, or with it
+returning nil, keeps the body's corner. Covered by `tools/spec/rift_spec.lua` ("tiles the strips' and pieces' art from
+where the panel's own fill starts"): a docked full bag on both sides, both phases, its fill's corner off the body's on
+both sides and above its top; seen red on the left first, and a run ignoring the fill's top, using the body's left, or
+not mirroring fails it.
 
 ### Not done, not known
 

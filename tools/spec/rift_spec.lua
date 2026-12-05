@@ -781,6 +781,39 @@ describe("ns.Rift", function()
       run:Release()
     end)
 
+    -- A full bag docked at either screen edge (the bank on the left): the panel's fill reaches past the body's edge
+    -- (BetterBags next/panel.lua panelProto:FillRect), and the client tiles its art from its own corner.
+    it("tiles the strips' and pieces' art from where the panel's own fill starts (its FillRect: past a docked body's "
+      .. "edge)", function()
+      local SW, SH = 1920, 1200
+      for _, side in ipairs({ "LEFT", "RIGHT" }) do
+        for _, phase in ipairs({ "Open", "Close" }) do
+          local left = side == "LEFT" and 0 or SW - 458
+          local panel = { side = side, BodyRect = function() return left, SH, SH, 458, 1 end }
+          local fl, ft = side == "LEFT" and -37 or SW - 461, SH - 5
+          panel.FillRect = function() return fl, ft, 458 + 40, SH end
+          local run = rift:Begin(panel, phase)
+          local pieces = {}
+          if phase == "Open" then
+            run:Unfold(0.6)
+            for _, s in ipairs(run.strips) do table.insert(pieces, s.texture) end
+          else
+            run:Raise(0.1)
+            for _, p in ipairs(run.pieces) do table.insert(pieces, p.texture) end
+          end
+          assert.is_true(#pieces > 0)
+          for _, t in ipairs(pieces) do
+            local c, uv = corners(t), { t:GetTexCoord() }
+            for i = 1, 4 do
+              assert.is_true(near(uv[2 * i - 1], (c[i][1] - fl) / 200, 1e-6), side .. " " .. phase)
+              assert.is_true(near(uv[2 * i], (ft - c[i][2]) / 200, 1e-6), side .. " " .. phase)
+            end
+          end
+          run:Release()
+        end
+      end
+    end)
+
     it("turns every quad the right way round", function()
       for _, side in ipairs({ "RIGHT", "LEFT" }) do
         local run = rift:Begin(panelOn(side), "Close")

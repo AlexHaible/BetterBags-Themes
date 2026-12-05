@@ -98,7 +98,7 @@ about 0.55 ms, close about 1.35 ms idle (up to 3.15 ms measured under load again
 
 ### Coverage
 
-`tools/spec/genie_spec.lua` (74 tests), written red first, loads `themes/next/MacOSLight.lua`'s Panel.Genie as shipped
+`tools/spec/genie_spec.lua` (88 tests), written red first, loads `themes/next/MacOSLight.lua`'s Panel.Genie as shipped
 and also runs BetterBags' own `SonataNext:Check` over it. 16 mutants were run during the build.
 `herald_hooks_spec.lua` drives Genie through the hooks.
 
@@ -122,6 +122,16 @@ No bug a player sees with the shipped numbers. Found:
 
 Left as is (cosmetic): a mouse close starts with the close button's hover "x" showing while the sheet's plain red light
 fades in over it during In (0.12 s).
+
+**The tiling origin** (found by the Windshaper review, §57; fixed test-first, the test seen red on the left): Genie's
+body art (the window's and the sheet's cells; the same `art` draws MacOS - Dark's close sheet) was tiled from the body's
+top left (its screen left on a mirrored panel), while BetterBags tiles `Panel.Fill` from the fill's own corner
+(`panel:FillRect()`: OVERREACH past a docked full bag's screen edge, moved by a Fill inset), so the bank's art jumped at
+the hand-overs. `runProto:art` now tiles from the fill's corner (else the body's: no `FillRect`, or none yet), as
+Tempest does, so a docked bank's art no longer jumps. Test: `tools/spec/genie_spec.lua` "the bank's fill": every shown
+piece with the body's art, at rest, on a full bag on both sides, both phases, and MacOS - Dark's close, the fill's
+corner off the body's on both sides and below its top; ignoring the fill's top, using the body's left, or keeping the
+old mirrored sum on the LEFT each fails it (seen red).
 
 ### Left
 

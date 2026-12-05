@@ -449,6 +449,14 @@ function brush:Begin(panel, phase)
     -- The panel's strength as it begins: a panel closed part shown is scattered at that strength.
     strength = phase == "Close" and panel.frame and panel.frame:GetAlpha() or 1,
   }, { __index = runProto })
+  -- Where the panel's own fill starts, the origin of its art's tiling (BetterBags next/panel.lua FillRect), before the
+  -- pieces' art is worked out.
+  if type(panel.FillRect) == "function" then
+    local fl, ft = panel:FillRect()
+    if type(fl) == "number" and type(ft) == "number" then
+      run.fillLeft, run.fillTop = fl, ft
+    end
+  end
   local ok, err = pcall(phase == "Open" and run.beginOpen or run.beginClose, run)
   if not ok then
     run:Release()
@@ -457,11 +465,17 @@ function brush:Begin(panel, phase)
   return run
 end
 
--- art returns a point's place on art tiling the body: tile units to a repeat (else the body's share) from its left and
--- top as drawn, so a mirrored panel's art is the right way round.
+-- art returns a point's place on art tiling the body: tile units to a repeat from where the panel's own fill starts on
+-- the screen, its top left (BetterBags next/panel.lua panelProto:FillRect: it reaches past a docked body's screen-edge
+-- side, past the theme's fill inset, and the client tiles the fill's art from its own corner), else from the body's, so
+-- what carries the body's art hands over to the fill without a jump on the bank; with no tile, the body's share from
+-- its corner. x is measured on the screen, so a mirrored panel's art is the right way round (the fill's never mirrors).
 function runProto:art(x, y, tile)
-  local fromLeft = self.mirrored and self.bodyLeft + self.w - x or x - self.bodyLeft
-  return fromLeft / (tile or self.w), (self.bodyTop - y) / (tile or self.h)
+  local sx = self.mirrored and 2 * self.axis - x or x
+  if tile then
+    return (sx - (self.fillLeft or self.bodyLeft)) / tile, ((self.fillTop or self.bodyTop) - y) / tile
+  end
+  return (sx - self.bodyLeft) / self.w, (self.bodyTop - y) / self.h
 end
 
 function runProto:beginOpen()
@@ -590,8 +604,8 @@ function runProto:box(t, x0, x1, y0, y1, u0, u1, v0, v1)
     { x = x1, y = y1, u = u1, v = v0 }, { x = x1, y = y0, u = u1, v = v1 })
 end
 
--- tiledBox draws a texture over a rectangle of the body, its art tiling the body from its top left (u and v straight
--- from art, never reordered: a mirrored panel's art then reads the right way round).
+-- tiledBox draws a texture over a rectangle of the body, its art tiling the body from the panel's fill's corner (u and
+-- v straight from art, never reordered: a mirrored panel's art then reads the right way round).
 function runProto:tiledBox(t, x0, x1, y0, y1, tile)
   local u0, v0 = self:art(x0, y1, tile)
   local u1, v1 = self:art(x1, y0, tile)

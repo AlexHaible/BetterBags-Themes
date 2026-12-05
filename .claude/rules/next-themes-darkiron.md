@@ -106,7 +106,7 @@ Keys: `ns.Magma.KEYS`, `OPEN_KEYS`, `LAVA_KEYS`, `LIP_KEYS`, `CRUST_KEYS`, `CRAC
 **The family's means:**
 - Pooled 1 x 1 textures on its own layer (DIALOG, level 27, no mouse), corners moved with `SetVertexOffset`, drawn without the client's sharpening.
 - `quad` mirrors about the body's middle and turns a quad over when the mirror leaves it the wrong way round, judged on both triangles the client draws (UL LL UR, and LR UR LL) summed, so a quad with no first triangle (a column with one boundary fully down) is still wound right.
-- `art` lays art that tiles the body from its left as drawn, so a mirrored panel's art is the right way round.
+- `art` lays art that tiles the body from the panel's own fill's corner (else the body's left), measured on the screen, so a mirrored panel's art is the right way round (see The tiling origin).
 - A run keeps its spec as it began.
 - `strength` (the panel's alpha at `Begin`) multiplies every part of a close.
 - **Nothing is drawn past the body**, on any side, at any size or scale. The spec checks it on a small bag with oversized numbers.
@@ -238,12 +238,25 @@ Left as they are:
 
 The fixes are local to the drawing (no new state, no shared path outside this engine), so a second review of them alone was skipped. Their tests cover every quad and every drip at every 0.01 s.
 
+### The tiling origin
+
+The body's art on the columns now tiles from the panel's own fill's corner (`panel:FillRect()`, read once in `Begin`
+before any piece's art is laid; it reaches OVERREACH past a docked full bag's screen edge, and a `Panel.Fill` inset moves
+it), else the body's top left, as Tempest (next-themes-windshaperskyborne.md §57) does, so on a docked bank the art no
+longer jumps where the columns take over from the panel (`runProto:art`, measured on the screen). Only tiled art moves: with no tile, `art` keeps
+the body's share. The engine's other tiled parts (the open's lava, crust and cracks) tile from the same corner, so they stay on the art they lie
+over; none hands over to a rest ornament. A panel without `FillRect`, or with it returning nil, keeps the body's corner.
+Covered by `tools/spec/magma_spec.lua` ("on the bank tiles the columns from where the panel's own fill starts"): both sides,
+the close (the only phase with the body's art), the fill's corner off the body's on both sides and above its top, and with no `FillRect` or a nil one; seen
+red on the left first, and mutants ignoring the fill's top, using the body's left, or getting only the left wrong each
+fail.
+
 ### Not done, not known
 
 - **Not seen in game:**
   - the look, the font at the UI scales the pixel rules cover;
   - the cost of a run (283 textures for a full open, each moved every frame for about 0.95 s);
   - whether the client's two-triangle drawing of a column whose two tops differ shows a kink in its squashed art (the heat and rim are linear in height, so they cannot);
-  - the body's art phase at the hand-off (as the siblings').
+  - the body's art at the hand-off (its origin is now the fill's corner, tested; its repeat, 256 against the fill's file size, only seen in game).
 - **Per-frame garbage tables** (as the siblings').
 - **The cooling rings are rectangular** (inward is measured from the body's edges). Accepted: it reads as cooling from the edges.

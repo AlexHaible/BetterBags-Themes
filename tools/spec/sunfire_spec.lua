@@ -1076,6 +1076,35 @@ describe("ns.Sunfire", function()
       assert.is_true(near(uLeft(left.columns[8].texture), 0))
       left:Release()
     end)
+
+    it("tiles the gilded cells and the burning columns from where the panel's own fill starts (its FillRect: past a "
+      .. "docked body's edge)", function()
+      for _, side in ipairs({ "RIGHT", "LEFT" }) do
+        for _, phase in ipairs({ "Open", "Close" }) do
+          local panel = panelOn(side)
+          local fl, ft = side == "LEFT" and L - 37 or L - 3, T - 5
+          panel.FillRect = function() return fl, ft, 400 + 40, 600 end
+          local run = sunfire:Begin(panel, phase)
+          local textures = {}
+          if phase == "Open" then
+            run:Unfold(0.64)
+            for _, c in ipairs(run.gild) do table.insert(textures, c.art) end
+          else
+            run:Raise(0.08)
+            for _, c in ipairs(run.columns) do table.insert(textures, c.texture) end
+          end
+          assert.is_true(#textures > 0)
+          for _, t in ipairs(textures) do
+            local cc, uv = corners(t), { t:GetTexCoord() }
+            for k = 1, 4 do
+              assert.is_true(near(uv[2 * k - 1], (cc[k][1] - fl) / 200, 1e-6), side .. " " .. phase)
+              assert.is_true(near(uv[2 * k], (ft - cc[k][2]) / 200, 1e-6), side .. " " .. phase)
+            end
+          end
+          run:Release()
+        end
+      end
+    end)
   end)
 
   describe("the shipped numbers", function()

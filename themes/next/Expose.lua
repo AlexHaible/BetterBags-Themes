@@ -31,7 +31,8 @@ end
 -- with it as the rest ornaments do (Chrome.Mirror = false keeps it unflipped), and so do the lights' and the ghosts';
 -- what is light or shade on the screen keeps its art the right way round on both sides (the veil, the shadow, the
 -- glow: light from above, never mirrored). What tiles the body (both of the window's lattices) carries the body's art
--- from the body's left as drawn at Tile units a repeat (REPEAT both ways), as the panel's fill does.
+-- at Tile units a repeat (REPEAT both ways) from where the panel's own fill starts (its top left on the screen,
+-- FillRect: past a docked body's edge), as the panel's fill does.
 --
 -- (Named Chrome, not Frame: BetterBags' theme check, sonata/next.lua, reads every key named Frame as its own frame
 -- spec, §52.)
@@ -760,6 +761,13 @@ newRun = function(S, panel)
   run.most = expose.TRAVEL_SPEED * scale
   run.vmax = run.most * expose.SHARE
   run.clear = bound(O)
+  -- Where the panel's own fill starts, the origin of its art's tiling (BetterBags next/panel.lua FillRect).
+  if type(panel.FillRect) == "function" then
+    local fl, ft = panel:FillRect()
+    if type(fl) == "number" and type(ft) == "number" then
+      run.fillLeft, run.fillTop = fl, ft
+    end
+  end
   return run
 end
 
@@ -776,12 +784,16 @@ function expose:Begin(panel, phase)
   return run
 end
 
--- art returns a point's place on art tiling the body: tile units to a repeat (else the body's share) from its left and
--- top as drawn, so a mirrored panel's art is the right way round. A body of nothing takes a share of 0.
+-- art returns a point's place on art tiling the body: tile units to a repeat (else the body's share) from where the
+-- panel's own fill starts on the screen, its top left (BetterBags next/panel.lua panelProto:FillRect: it reaches
+-- OVERREACH past a docked body's screen-edge side, and the client tiles the fill's art from its own corner), else the
+-- body's, measured on the screen so a mirrored panel's art is the right way round and hands over to the fill
+-- seamlessly on both sides, as Tempest's. A body of nothing takes a share of 0.
 function runProto:art(x, y, tile)
-  local fromLeft = self.mirrored and self.bodyLeft + self.w - x or x - self.bodyLeft
+  local fl, ft = self.fillLeft or self.bodyLeft, self.fillTop or self.bodyTop
+  local fromLeft = (self.mirrored and 2 * self.axis - x or x) - fl
   local across, down = tile or self.w, tile or self.h
-  return across > 0 and fromLeft / across or 0, down > 0 and (self.bodyTop - y) / down or 0
+  return across > 0 and fromLeft / across or 0, down > 0 and (ft - y) / down or 0
 end
 
 -- hold keeps a part at x, y, ex and ey its half extents, inside the room.

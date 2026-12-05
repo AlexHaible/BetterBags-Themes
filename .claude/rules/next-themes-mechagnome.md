@@ -113,7 +113,7 @@ measured from the drawn left (`art`), mirrored about the body's middle on a pane
 - **The scan:** its front is `top - h * smoothstep(Sweep)` (slowing at both ends); its strip `Height` tall about the
   front, cut at the body, its art cut to match; shown only while it sweeps.
 - **Tiled art** (the wireframe, the render, the bin) takes its `u` straight from `art`: the drawn left is 0 on either side.
-- **The wireframe** (`Holo`, ADD, tiled from the body's top left): from the render's front down to the scan's; its
+- **The wireframe** (`Holo`, ADD, tiled from the fill's corner, as the render): from the render's front down to the scan's; its
   strength `1 - depth * (0.5 + 0.5 sin(2 pi rate t))` (smooth, at most 3 a second), times the fade.
 - **The render** (the body's own art): from the top down to its front, `max(top - h * smoothstep(Render.Sweep), scan
   front)`: never past the scan. Its line is the scan's art at `Line` of its strength while it sweeps.
@@ -126,7 +126,7 @@ measured from the drawn left (`art`), mirrored about the body's middle on a pane
 - Everything but the scan fades over `Away`; the panel shows under it over `Reveal`.
 
 **Closing** (`Raise` while the panel fades over `Vanish` and hides at `Hide`, then alone on the driver, `Linger`):
-- **Plates:** `Across x Down` of the body's own art at their places (tiled from the top left), shown over `In`, their
+- **Plates:** `Across x Down` of the body's own art at their places (tiled from the fill's corner), shown over `In`, their
   seams (`Edge`, ADD, in `EdgeColor`) over them, a bolt at each corner `Inset` in.
 - **Who takes what:** one arm takes every plate; two split the columns (the outer arm takes the middle one of an odd
   count). Each arm's plates in order: top row first, nearest its rail first. Its m-th starts at `Take[1] + m * span(Take)
@@ -228,13 +228,26 @@ so the claws reach behind it (a look choice); the bin's art is stretched when it
 body. The fixes are local to the drawing and `Check` (one run field, the carried size), so a second review of them alone
 was skipped.
 
+### The tiling origin
+
+The body's art on the render and the plates now tiles from the panel's own fill's corner (`panel:FillRect()`, read once in `Begin`
+before any piece's art is laid; it reaches OVERREACH past a docked full bag's screen edge, and a `Panel.Fill` inset moves
+it), else the body's top left, as Tempest (next-themes-windshaperskyborne.md §57) does, so on a docked bank the art no
+longer jumps where the render hands over to the panel or the plates take over from it (`runProto:art`, measured on the screen). Only tiled art moves: with no tile, `art` keeps
+the body's share. The engine's other tiled parts (the wireframe and the bin) tile from the same corner, so they stay on the art they lie
+over; none hands over to a rest ornament. A panel without `FillRect`, or with it returning nil, keeps the body's corner.
+Covered by `tools/spec/scrap_spec.lua` ("on the bank tiles the render and the plates from where the panel's own fill starts"): both sides,
+both phases, the fill's corner off the body's on both sides and above its top, and with no `FillRect` or a nil one; seen
+red on the left first, and mutants ignoring the fill's top, using the body's left, or getting only the left wrong each
+fail.
+
 ### Not done, not known
 
 - **Not seen in game:**
   - the look, the font at the UI scales the pixel rules cover;
   - the cost of a run (160 textures for a full close);
-  - the body's art phase at the hand-off (the render and the plates tile from the body's top left at 256, the panel's fill
-    at its file's size; as the siblings');
+  - the body's art at the hand-off (the render and the plates now tile from the fill's corner, tested; at 256, the panel's
+    fill at its file's size, only seen in game);
   - turned quads (bolts, claws, carried plates) drawn by the client's two triangles as the mock says.
 - **Per-frame garbage tables** (as the siblings').
 - **The shimmer:** 2.5 a second, a quarter of the wireframe's strength (at most 0.14 alpha of a blue ADD layer), under the

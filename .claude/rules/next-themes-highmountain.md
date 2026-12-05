@@ -149,9 +149,19 @@ where Check needed it (the palm from the beam's end, the front from `Vanish`'s e
   Rise 60.
 - **Shown at once (458 x 1000):** open about 86 textures, close about 100. `Begin` about 1.2 to 1.8 ms.
 
+**The tiling origin** (found by the Windshaper review, §57; fixed test-first, the test seen red on the left):
+Avalanche's body art (the fill's cells as they grow in, the buried body's cells) was tiled from the body's top left (its
+screen left on a mirrored panel), while BetterBags tiles `Panel.Fill` from the fill's own corner (`panel:FillRect()`:
+OVERREACH past a docked full bag's screen edge, moved by a Fill inset), so the bank's art jumped at the hand-overs.
+`runProto:art` now tiles from the fill's corner (else the body's: no `FillRect`, or none yet), as Tempest does, so a
+docked bank's art no longer jumps. Test: `tools/spec/avalanche_spec.lua` "the bank's fill": every shown piece with the
+body's art, at rest, on a full bag on both sides, both phases, the fill's corner off the body's on both sides and below
+its top; ignoring the fill's top, using the body's left, or keeping the old mirrored sum on the LEFT each fails it (seen
+red).
+
 ### Coverage
 
-**`tools/spec/avalanche_spec.lua`** (68 tests) loads the shipped `Panel.Avalanche` from `Highmountain.lua` (`local
+**`tools/spec/avalanche_spec.lua`** (70 tests) loads the shipped `Panel.Avalanche` from `Highmountain.lua` (`local
 HIGHMOUNTAIN`). It covers Check; every part's place and timing; the beam's path, taper and fixed seams; the tines inside
 the Margin; mirroring; the speed bound; per-frame strength and size steps at 1/60 and 1/30 s sampled at every tenth of
 each part, `Draw`'s return included; every moving thing inside the body grown by `Margin`; cell knocking only once the
